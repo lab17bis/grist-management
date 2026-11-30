@@ -3,6 +3,8 @@
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
 
+## 2026-11-30 (page d'usage)
+- Correction : en page d'usage, les boutons de l'outil ne répondaient plus. L'écoute des clics était posée sur la coque de réglages, dont l'outil sort en page d'usage ; elle est désormais posée sur le document entier.
 ## 2026-11-28 (formulaire public)
 - Le README ne conseille plus de brancher un formulaire public sur `Signalements` : Grist laisse un formulaire publié écrire toutes les colonnes de sa table, sans tenir compte des règles d'accès, ce qui permettait à n'importe qui d'escalader un signalement jusqu'au pilotage ou d'écrire au nom d'une équipe.
 - *Réglages › Données* signale un formulaire Grist publié sur une table de l'outil (`Signalements`, `Priorites`, `Charge`, `Affectations`…).

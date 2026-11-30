@@ -972,7 +972,7 @@
   // ---------------------------------------------------------------------------
 
   var brouillon = null;
-  var ecoute = document.getElementById('mg-coque') || app;
+  var ecoute = document;
   // Réglages › Données (commun/donnees.js) : tables partagées et colonnes de lien vers Personnes.
   // Rien n'est modifié sans un clic d'un propriétaire. Les règles d'accès de la météo et des signalements viendront
   // avec le management à deux niveaux (visibilité du ressenti de charge).
