@@ -204,11 +204,11 @@
   // Chargement
   // ---------------------------------------------------------------------------
 
-  var TABLES_LUES = ['Meteo', 'Signalements', 'Reunions', 'Points', 'Actions_reunion', 'Projets', 'Actions', 'Personnes', 'Priorites', 'Tensions_charge', 'Charge', 'Affectations'];
+  var TABLES_LUES = ['Meteo', 'Signalements', 'Reunions', 'Points', 'Actions_reunion', 'Projets', 'Actions', 'Personnes', 'Priorites', 'Tensions_charge', 'Charge', 'Affectations', 'Structures'];
   // Tables jamais lues : la charge vécue au niveau Pilotage (réponses individuelles) ; charge, tension et affectations sur une page publique.
   function tableLue(t) {
     if (t === 'Charge') return !PUBLIC && !pilotage() && C.charge === true;
-    if (t === 'Tensions_charge' || t === 'Affectations') return !PUBLIC;
+    if (t === 'Tensions_charge' || t === 'Affectations' || t === 'Structures') return !PUBLIC;
     return true;
   }
 
@@ -979,7 +979,8 @@
   var PARTAGE = [['Actions_reunion', 'réunion (outil de référence)', 'suivi des actions décidées en réunion ; change leur état'],
     ['Actions', 'suivi de projets (outil de référence)', 'suivi des actions des projets ; change leur état'],
     ['Reunions, Points', 'réunion (outil de référence)', 'prochaines réunions et points, en lecture seule'],
-    ['Projets, Personnes', 'suivi de projets, annuaire', 'en lecture seule']];
+    ['Projets, Personnes, Structures', 'suivi de projets, annuaire', 'en lecture seule ; les équipes peuvent être reprises des structures (Réglages › Deux niveaux)'],
+    ['Signalements', 'réunion', 'un signalement escaladé peut être proposé à l\'ordre du jour d\'une réunion']];
   var LIENS = window.DonneesLab ? [DonneesLab.lienPersonne('Signalements', 'Responsable', 'relie la personne responsable du signalement à sa fiche'),
     DonneesLab.lienPersonne('Signalements', 'Signale_par', 'relie la personne qui a signalé à sa fiche'),
     DonneesLab.lienPersonne('Meteo', 'Saisi_par', 'relie la personne qui a saisi la météo à sa fiche')] : [];
@@ -1139,6 +1140,38 @@
     return h + reglagesDeuxNiveaux(b) + '</div>';
   }
   function ouvrirBrouillonVue() { ouvrirBrouillon(); }
+  // Passerelle avec l'annuaire (table Structures de grist-annuaire ou grist-projet, facultative) : les équipes peuvent être
+  // reprises des structures d'un type choisi, pour qu'une équipe porte le même nom partout. Les équipes restent une liste
+  // (colonne Equipe, table Affectations) : les règles d'accès ne changent pas. Sans table Structures, rien n'apparaît.
+  function structuresActives() {
+    return (data.Structures || []).filter(function (x) { return String(x.Nom || '').trim() && x.Active !== false; });
+  }
+  function repriseStructures() {
+    var st = structuresActives();
+    if (!st.length) return '';
+    var types = [];
+    st.forEach(function (x) { var t = String(x.Type || '').trim() || 'Sans type'; if (types.indexOf(t) < 0) types.push(t); });
+    types.sort(function (a, b) { return a.localeCompare(b, 'fr'); });
+    var defaut = types.filter(function (t) { return /[ée]quipe|bureau|p[ôo]le|service/i.test(t); })[0] || types[0];
+    return '<div class="mg-reprise fr-mb-3w"><p class="fr-text--sm fr-mb-1w">L\'annuaire du document compte ' + st.length + ' structure' + (st.length > 1 ? 's' : '') + '. Pour qu\'une équipe porte le même nom partout, reprenez celles d\'un type :</p>' +
+      '<div class="fr-select-group fr-mb-1w"><label class="fr-label" for="rg-eq-type">Type de structure</label><select class="fr-select" id="rg-eq-type">' +
+      types.map(function (t) { return '<option' + (t === defaut ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<button type="button" class="fr-btn fr-btn--sm fr-btn--secondary" data-reprendre-structures="1">Ajouter ces structures aux équipes</button>' +
+      '<p class="fr-text--xs fr-mt-1w">Les noms s\'ajoutent à la liste ci-dessus, sans doublon. Rien n\'est enregistré avant le bouton <strong>Enregistrer</strong>.</p></div>';
+  }
+  function reprendreStructures() {
+    var zone = document.getElementById('rg-eq'), sel = document.getElementById('rg-eq-type');
+    if (!zone || !sel) return;
+    var type = sel.value, l = zone.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    var bas = l.map(function (x) { return x.toLowerCase(); }), n = 0;
+    structuresActives().forEach(function (x) {
+      var t = String(x.Type || '').trim() || 'Sans type', nom = String(x.Nom || '').trim();
+      if (t === type && bas.indexOf(nom.toLowerCase()) < 0) { l.push(nom); bas.push(nom.toLowerCase()); n++; }
+    });
+    zone.value = l.join('\n');
+    zone.dispatchEvent(new Event('input', { bubbles: true }));
+    if (configLab) configLab.message(n ? 'info' : 'warning', n ? n + ' équipe(s) ajoutée(s) à la liste. Enregistrez pour les appliquer.' : 'Ces structures sont déjà dans la liste.');
+  }
   function reglagesDeuxNiveaux(b) {
     var eqs = (b.equipes || []).length ? b.equipes : C.equipes || [];
     var h = '<section><h2 class="fr-h5">Deux niveaux : équipe et pilotage</h2>' +
@@ -1148,6 +1181,7 @@
         '<button type="button" class="fr-btn fr-btn--sm fr-mt-1w" data-deux-niveaux="tables">Ajouter les tables et colonnes des deux niveaux</button></div>';
     }
     h += '<div class="fr-input-group"><label class="fr-label" for="rg-eq">Équipes<span class="fr-hint-text">Une par ligne. Elles deviennent les choix de la colonne Equipe.</span></label><textarea class="fr-input" rows="4" id="rg-eq">' + esc(eqs.join('\n')) + '</textarea></div>' +
+      repriseStructures() +
       '<h3 class="fr-h6">Cette vue Grist</h3><p class="fr-text--sm">Le niveau et l\'équipe sont propres à chaque vue Personnalisée (comme l\'affichage éditeur ou page d\'usage) : une vue par équipe, une vue Pilotage.</p>' +
       '<fieldset class="fr-fieldset"><legend class="fr-fieldset__legend fr-sr-only">Niveau de cette vue</legend>' +
       [['equipe', 'Équipe'], ['pilotage', 'Pilotage']].map(function (n) { return '<div class="fr-fieldset__element fr-fieldset__element--inline"><div class="fr-radio-group fr-radio-group--sm"><input type="radio" id="vue-niv-' + n[0] + '" name="vue-niveau" value="' + n[0] + '"' + (vue.niveau === n[0] ? ' checked' : '') + '><label class="fr-label" for="vue-niv-' + n[0] + '">' + n[1] + '</label></div></div>'; }).join('') +
@@ -1316,6 +1350,7 @@
       }).then(function () { rendre(); if (configLab) configLab.rafraichir('reglages'); }).catch(function (err) { if (configLab) configLab.message('error', String((err && err.message) || err)); });
       return;
     }
+    if (el.hasAttribute('data-reprendre-structures')) { reprendreStructures(); return; }
     if (el.hasAttribute('data-deux-niveaux')) { el.disabled = true; preparerDeuxNiveaux(el.getAttribute('data-deux-niveaux')); return; }
     if (el.hasAttribute('data-signalement')) {
       var id = num(el.getAttribute('data-signalement')), f = el.getAttribute('data-faire');

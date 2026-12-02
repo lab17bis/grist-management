@@ -3,6 +3,10 @@
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
 
+## 2026-12-02 (passerelles entre outils)
+- Passerelle avec l'annuaire : Réglages › Deux niveaux propose de reprendre comme équipes les structures d'un type choisi (table `Structures`). Les équipes restent une liste de choix : règles d'accès inchangées.
+- Tables partagées : `Structures` (lecture) et `Signalements` (lus par grist-reunion pour l'ordre du jour).
+
 ## 2026-11-30 (page d'usage)
 - Correction : en page d'usage, les boutons de l'outil ne répondaient plus. L'écoute des clics était posée sur la coque de réglages, dont l'outil sort en page d'usage ; elle est désormais posée sur le document entier.
 ## 2026-11-28 (formulaire public)

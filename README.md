@@ -135,10 +135,13 @@ Plusieurs outils de la même famille peuvent travailler dans un même document G
 - **Une seule table `Personnes`** par document. Colonne commune : `Nom`. Colonnes facultatives reconnues par tous : `Email` et `Structure` (référence à `Structures`). Un outil lit cette table si elle existe et la crée seulement si elle manque. Il n'y ajoute que ses propres colonnes.
 - **Une seule table `Structures`** pour les équipes, services ou établissements : `Nom`, `Sigle`, `Type`, `Parent` (structure de rattachement).
 - **Aucun outil ne supprime ni ne renomme** une table ou une colonne qu'il n'a pas créée.
+- **Seul ou relié** : chaque outil fonctionne seul. Quand les tables d'un autre outil sont présentes dans le document, il propose des liens facultatifs (colonnes `…_fiche` calculées par Grist, passerelles d'un outil à l'autre) ; rien n'est ajouté sans un clic d'un propriétaire, et retirer un lien ne perd aucune donnée.
 - **Les autres tables portent des noms propres à chaque outil**, pour éviter les collisions (par exemple `Actions` pour grist-projet, `Actions_reunion` pour grist-reunion). Les réglages sont rangés dans la description d'une colonne technique propre à l'outil (`Config_…`).
 - **Identifier la personne connectée** : un widget ne connaît pas l'adresse de la personne connectée. Les colonnes « créé par » utilisent une formule `user.Email` calculée à la création. Seul un outil qui doit relier la personne connectée à sa fiche crée la table `Comptes`.
 
 Ce que fait cet outil : il lit `Personnes` pour afficher les responsables des actions de projet, sans la modifier. L'affectation aux équipes est dans sa propre table, `Affectations`, réservée aux propriétaires : une colonne de `Personnes` serait modifiable par les éditeurs autorisés à corriger leur fiche.
+
+**Passerelle avec l'annuaire** (facultative) : si le document a une table `Structures`, *Réglages › Deux niveaux* propose de reprendre comme équipes les structures d'un type choisi (par exemple « Équipe »), pour qu'une équipe porte le même nom partout. Les équipes restent une liste de choix : les règles d'accès ne changent pas. Les signalements escaladés peuvent être proposés à l'ordre du jour d'une réunion (grist-reunion).
 
 **Réglages › Données** montre les tables partagées et les outils qui s'en servent, l'état des règles d'accès de `Meteo` et `Signalements`, et propose des **colonnes de lien** calculées par Grist (bouton *Ajouter les colonnes de lien*, réservé aux propriétaires) : `Signalements.Responsable_fiche`, `Signalements.Signale_par_fiche` et `Meteo.Saisi_par_fiche` relient le nom saisi à la fiche de `Personnes` (même nom, sans tenir compte des majuscules). Le texte saisi est gardé ; supprimer une de ces colonnes ne perd aucune donnée.
 
