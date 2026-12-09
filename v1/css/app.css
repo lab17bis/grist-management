@@ -10,8 +10,8 @@ body { background: var(--background-alt-grey); color: var(--text-default-grey); 
 .mg-gris, .mg-compte { color: var(--text-mention-grey); font-weight: 400; }
 .mg-vide { color: var(--text-mention-grey); font-size: .875rem; }
 .mg-texte-erreur { color: var(--text-default-error); }
-.mg-deux { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 1rem; }
-.mg-trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 1rem; }
+.mg-deux, .mg-trois { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.mg-deux > *, .mg-trois > * { margin: 0; min-width: 0; }
 
 /* Barre des écrans */
 .mg-barre { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; }
@@ -40,7 +40,8 @@ body { background: var(--background-alt-grey); color: var(--text-default-grey); 
 .mg-chiffre__lib { font-size: .875rem; }
 
 /* Météo */
-.mg-meteo-defil { overflow-x: auto; }
+.mg-meteo-defil { overflow-x: auto; max-width: 100%; position: relative; } /* position : le texte masqué (fr-sr-only) des cellules reste coupé par le cadre */
+.mg-grille > * { min-width: 0; }
 .mg-meteo { border-collapse: separate; border-spacing: 3px; width: 100%; }
 .mg-meteo th { font-size: .75rem; font-weight: 700; text-align: center; padding: .25rem; white-space: nowrap; }
 .mg-meteo th[scope=row] { text-align: left; font-size: .875rem; }
@@ -95,7 +96,7 @@ td.mg-meteo__auj { outline: 2px solid var(--border-plain-blue-france); outline-o
 .mg-reglage-ecran { border: 1px solid var(--border-default-grey); background: var(--background-default-grey); padding: 1rem; margin-bottom: 1rem; }
 .mg-reglage-zones { padding-left: 1.25rem; }
 .mg-reglage-zone { border-top: 1px solid var(--border-default-grey); padding-top: .75rem; margin-bottom: .75rem; }
-.mg-reglage-outils { display: flex; gap: .5rem; align-items: flex-end; }
+.mg-reglage-outils { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-end; margin-top: .75rem; }
 .mg-pied { padding-top: .75rem; padding-bottom: .75rem; border-top: 1px solid var(--border-default-grey); }
 
 /* Mode affichage : lisible à distance, sans commandes de saisie */
