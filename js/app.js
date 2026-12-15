@@ -142,7 +142,7 @@
     if (window.DemoLab) window.DemoLab.regler(!DEMO && !PUBLIC && reglages.demonstration === true);
     C = Object.assign({}, DEFAUTS, reglages);
     ['rubriques', 'escalade'].forEach(function (k) { if (!Array.isArray(C[k]) || !C[k].length) C[k] = DEFAUTS[k]; });
-    var page = Object.assign({ marque: '', titre: 'Management visuel', pied: { accessibilite: '' } }, reglages.page || {});
+    var page = Object.assign({ marque: 'République\nfrançaise', titre: 'Management visuel', pied: { accessibilite: '' } }, reglages.page || {});
     if (window.PageDSFR) {
       var cible = window.PageDSFR.appliquer(page, { entete: document.getElementById('entete'), pied: document.getElementById('pied'), accueil: '#' });
       cible.entete.id = 'entete'; cible.pied.id = 'pied';
@@ -1236,7 +1236,7 @@
     var z = document.getElementById('mg-coque');
     if (configLab || !z || !window.ConfigLab) return;
     ouvrirBrouillon();
-    brouillon.page = brouillon.page || { marque: '', titre: 'Management visuel', pied: { accessibilite: '' } };
+    brouillon.page = brouillon.page || { marque: 'République\nfrançaise', titre: 'Management visuel', pied: { accessibilite: '' } };
     configLab = window.ConfigLab.monter(z, {
       nom: 'Widget management',
       vue: { libelle: 'Management visuel', element: app },
