@@ -75,6 +75,8 @@ L'onglet *Réglages* contient :
 
 Les réglages sont enregistrés en JSON dans la **description de la colonne `Config_management`** de la table `Meteo`.
 
+**Document de démonstration.** Dans *Réglages › Général*, la case *Ce document sert de démonstration* sert aux documents montrés à d'autres : les lignes que vous ajoutez portent une identité fictive (`demonstration@exemple.fr`, « Démonstration ») au lieu de votre adresse et de votre nom, dans toutes les colonnes que Grist remplit avec la personne connectée. Un bandeau le rappelle. Décochée par défaut. Ne la cochez pas pour un usage réel. Fichier partagé `commun/demonstration.js`.
+
 ## Modèle de données
 
 | Table | Colonnes |

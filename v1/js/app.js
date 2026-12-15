@@ -19,6 +19,8 @@
  */
 (function () {
   'use strict';
+  // Écritures dans Grist : passent par le lot commun, qui remplace l'identité de la personne connectée dans un document de démonstration.
+  function appliquerDoc(a) { return window.DemoLab ? window.DemoLab.appliquer(a) : grist.docApi.applyUserActions(a); }
 
   var NOM_COLONNE_CONFIG = 'Config_management';
   var STATUTS_METEO = [
@@ -137,6 +139,7 @@
 
   function appliquerReglages(r) {
     reglages = r || {};
+    if (window.DemoLab) window.DemoLab.regler(!DEMO && !PUBLIC && reglages.demonstration === true);
     C = Object.assign({}, DEFAUTS, reglages);
     ['rubriques', 'escalade'].forEach(function (k) { if (!Array.isArray(C[k]) || !C[k].length) C[k] = DEFAUTS[k]; });
     var page = Object.assign({ marque: '', titre: 'Management visuel', pied: { accessibilite: '' } }, reglages.page || {});
@@ -286,7 +289,7 @@
   // ---------------------------------------------------------------------------
 
   function ecrire(actions) {
-    if (!DEMO) return grist.docApi.applyUserActions(actions);
+    if (!DEMO) return appliquerDoc(actions);
     actions.forEach(function (a) {
       var t = a[1];
       data[t] = data[t] || [];
@@ -738,7 +741,9 @@
   // Rendu
   // ---------------------------------------------------------------------------
 
-  function blocAlerte() {
+  // Bandeau du document de démonstration, puis l'alerte en cours.
+  function blocAlerte() { return (window.DemoLab ? window.DemoLab.bandeau() : '') + blocAlerteSeule(); }
+  function blocAlerteSeule() {
     return etat.alerte ? '<div class="fr-alert fr-alert--sm fr-alert--' + etat.alerte.type + ' mg-alerte" role="' + (etat.alerte.type === 'error' ? 'alert' : 'status') + '"><p>' + esc(etat.alerte.texte) + '</p></div>' : '';
   }
 
@@ -863,7 +868,7 @@
     else if (quoi === 'reprise') a = actionsReprise();
     else a = actionsDeuxNiveaux(quoi === 'charge');
     if (!a.length) { if (configLab) configLab.message('info', 'Rien à ajouter.'); return; }
-    grist.docApi.applyUserActions(a).then(function () { return charger(); }).then(function () {
+    appliquerDoc(a).then(function () { return charger(); }).then(function () {
       if (configLab) { configLab.message('success', a.length + ' ajout(s) dans le document. Rien n\'a été retiré.'); configLab.rafraichir('reglages'); }
       rendre();
     }).catch(function (err) {
@@ -899,7 +904,7 @@
   function completerColonnes() {
     var a = actionsColonnesManquantes();
     if (!a.length) return;
-    grist.docApi.applyUserActions(a).then(function () {
+    appliquerDoc(a).then(function () {
       etat.alerte = { type: 'success', texte: a.length + ' colonne(s) ajoutée(s).' };
       return charger();
     }).then(rendre).catch(function (err) {
@@ -914,7 +919,7 @@
     });
     actions = actions.concat(actionsColonnesManquantes());
     var niveauVue = (document.querySelector('input[name="inst-niveau"]:checked') || {}).value || 'equipe';
-    return grist.docApi.applyUserActions(actions).then(function () {
+    return appliquerDoc(actions).then(function () {
       return Promise.all([grist.docApi.fetchTable('_grist_Tables'), grist.docApi.fetchTable('_grist_Tables_column')]).then(function (m) {
         meta.tables = enLignes(m[0]).filter(function (t) { return !/^_grist/.test(t.tableId); }); meta.colonnes = enLignes(m[1]);
         // Nouvel espace : les tables des deux niveaux sont créées tout de suite ; la météo est facultative et masquée.
@@ -925,7 +930,7 @@
         var colCfg = colonnesDe('Meteo').filter(function (x) { return x.colId === NOM_COLONNE_CONFIG; })[0];
         if (!colCfg) a.push(['AddColumn', 'Meteo', NOM_COLONNE_CONFIG, donnee({ type: 'Text', description: JSON.stringify(cfg) })]);
         else if (!colCfg.description) a.push(['ModifyColumn', 'Meteo', NOM_COLONNE_CONFIG, { description: JSON.stringify(cfg) }]);
-        return grist.docApi.applyUserActions(a);
+        return appliquerDoc(a);
       }).then(function () { return choisirVue(niveauVue, ''); });
     }).then(function () {
       if (!exemple) return null;
@@ -952,7 +957,7 @@
           });
           ex.push(['BulkAddRecord', t, lignes.map(function () { return null; }), cols]);
         });
-        return grist.docApi.applyUserActions(ex);
+        return appliquerDoc(ex);
       });
     }).then(function () {
       etat.alerte = { type: 'success', texte: 'Espace installé.' + (exemple ? ' L\'exemple fictif est chargé : supprimez ses lignes quand vous voulez.' : '') };
@@ -1137,6 +1142,7 @@
       nombreR('rotation', 'Rotation des écrans en mode affichage (secondes)', b.rotation || DEFAUTS.rotation) + '</div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-we" data-r="weekend" data-r-type="case"' + (b.weekend ? ' checked' : '') + '><label class="fr-label" for="rg-we">Afficher le samedi et le dimanche dans la météo</label></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-meteo" data-r="meteo" data-r-type="case"' + (b.meteo !== false ? ' checked' : '') + '><label class="fr-label" for="rg-meteo">Afficher la météo du jour<span class="fr-hint-text">Facultative : masquée pour un nouvel espace. Les données de la table Meteo sont gardées.</span></label></div></section>';
+    h += window.DemoLab ? window.DemoLab.section(b.demonstration) : '';
     return h + reglagesDeuxNiveaux(b) + '</div>';
   }
   function ouvrirBrouillonVue() { ouvrirBrouillon(); }
@@ -1269,6 +1275,7 @@
     if (document.getElementById('rg-eq')) b.equipes = lignes('rg-eq');
     if (!b.rubriques.length) delete b.rubriques;
     if (!b.escalade.length) delete b.escalade;
+    if (window.DemoLab) window.DemoLab.lire(b);
     var actions = [];
     if (!meta.colConfig) actions.push(['AddColumn', 'Meteo', NOM_COLONNE_CONFIG, donnee({ type: 'Text' })]);
     actions.push(['ModifyColumn', 'Meteo', NOM_COLONNE_CONFIG, { description: JSON.stringify(versReglages(b)) }]);
@@ -1284,7 +1291,7 @@
       o.choices = x[2];
       actions.push(['ModifyColumn', x[0], x[1], { widgetOptions: JSON.stringify(o) }]);
     });
-    grist.docApi.applyUserActions(actions).then(function () {
+    appliquerDoc(actions).then(function () {
       return charger();
     }).then(function () {
       if (configLab) { configLab.enregistre(); configLab.message('success', 'Réglages enregistrés.'); }
