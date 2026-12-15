@@ -68,7 +68,7 @@ with sync_playwright() as p:
     pg, f, err = ouvrir(b, {'tables': ancien})
     verifier('document existant : la vue fonctionne sans les nouvelles tables', f.locator('.mg-grille').count() == 1 and 'Ancien signalement' in texte(f))
     verifier('document existant : niveau Équipe par défaut', 'PILOTAGE' not in f.locator('.mg-niveau').inner_text().upper())
-    f.locator('.cl-barre label', has_text='Réglages').click(); f.locator('#rg-eq').wait_for()
+    f.locator('.cl-barre label', has_text='Réglages').click(); f.locator('.cl-sous label', has_text='Deux niveaux').click(); f.locator('#rg-eq').wait_for()
     f.get_by_role('button', name='Ajouter les tables et colonnes des deux niveaux').click(); pg.wait_for_timeout(1500)
     t = doc(pg)['tables']
     verifier('ajout : tables et colonnes des deux niveaux', 'Priorites' in t and 'Tensions_charge' in t and 'Equipe' in t['Signalements']['colonnes'] and 'Equipe' in t['Meteo']['colonnes'])
@@ -88,7 +88,7 @@ with sync_playwright() as p:
     verifier('charge activée : la zone apparaît dans les écrans automatiques', f.locator('[data-ecran]', has_text='Charge').count() == 1)
     f.locator('[data-ecran]', has_text='Charge').click(); pg.wait_for_timeout(400)
     verifier('charge activée : zone de la charge vécue affichée', f.locator('.mg-zone--charge').count() == 1)
-    f.locator('.cl-barre label', has_text='Réglages').click(); f.locator('#rg-eq').wait_for()
+    f.locator('.cl-barre label', has_text='Réglages').click(); f.locator('.cl-sous label', has_text='Deux niveaux').click(); f.locator('#rg-eq').wait_for()
     # Choix de l'équipe de cette vue
     f.locator('#vue-equipe').select_option('Gestion'); f.get_by_role('button', name='Appliquer à cette vue').click(); pg.wait_for_timeout(1000)
     o = doc(pg).get('options') or {}
@@ -98,7 +98,7 @@ with sync_playwright() as p:
     t = doc(pg)['tables']
     verifier('affectations : table créée, choix = équipes + équipe des managers', 'Affectations' in t and choix(t['Affectations']['colonnes']['Equipes']) == ['Accueil', 'Gestion', 'Pilotage'] and choix(t['Affectations']['colonnes']['Manager_de']) == ['Accueil', 'Gestion', 'Pilotage'])
     verifier('affectations : colonnes de saisie, pas de formule vide', all(t['Affectations']['colonnes'][c].get('isFormula') is False for c in ['Email', 'Equipes', 'Manager_de']))
-    f.locator('#re-0').fill('Écran retouché'); f.get_by_role('button', name='Enregistrer', exact=True).first.click(); pg.wait_for_timeout(1200)
+    f.locator('.cl-sous label', has_text='Écrans').click(); f.locator('#re-0').fill('Écran retouché'); f.get_by_role('button', name='Enregistrer', exact=True).first.click(); pg.wait_for_timeout(1200)
     cfg = json.loads(doc(pg)['tables']['Meteo']['colonnes']['Config_management']['description'])
     verifier('écrans retouchés : enregistrés pour le niveau Équipe', (cfg.get('ecrans') or [{}])[0].get('titre') == 'Écran retouché' and 'ecransPilotage' not in cfg)
     verifier('document existant : aucune erreur', not err)
@@ -112,7 +112,7 @@ with sync_playwright() as p:
                                    {'id': 3, 'Nom': 'Déjà affecté', 'Email': 'deja@exemple.fr', 'Equipe': 'Gestion'}]}
     anc['Affectations']['lignes'] = [{'id': 1, 'Email': 'DEJA@exemple.fr', 'Nom': 'Déjà affecté', 'Equipes': ['L', 'Gestion'], 'Manager_de': None}]
     pg, f, err = ouvrir(b, {'tables': anc})
-    f.locator('.cl-barre label', has_text='Réglages').click(); f.locator('#rg-eq').wait_for()
+    f.locator('.cl-barre label', has_text='Réglages').click(); f.locator('.cl-sous label', has_text='Deux niveaux').click(); f.locator('#rg-eq').wait_for()
     verifier('reprise : proposée pour la seule personne à reprendre', '1 personne absente' in texte(f))
     f.get_by_role('button', name='Reprendre ces équipes dans Affectations').click(); pg.wait_for_timeout(1200)
     l = doc(pg)['tables']['Affectations']['lignes']

@@ -869,11 +869,11 @@
     else a = actionsDeuxNiveaux(quoi === 'charge');
     if (!a.length) { if (configLab) configLab.message('info', 'Rien à ajouter.'); return; }
     appliquerDoc(a).then(function () { return charger(); }).then(function () {
-      if (configLab) { configLab.message('success', a.length + ' ajout(s) dans le document. Rien n\'a été retiré.'); configLab.rafraichir('reglages'); }
+      if (configLab) { configLab.message('success', a.length + ' ajout(s) dans le document. Rien n\'a été retiré.'); rafraichirReglages(); }
       rendre();
     }).catch(function (err) {
       if (configLab) configLab.message('error', 'Ajout impossible : seuls les propriétaires du document peuvent ajouter des tables et des colonnes. (' + ((err && err.message) || err) + ')');
-      if (configLab) configLab.rafraichir('reglages');
+      if (configLab) rafraichirReglages();
     });
   }
 
@@ -965,7 +965,7 @@
     }).then(function () {
       // Réglages préparés avant l'installation (document vide) : on les reprend avec les tables créées.
       brouillon = null; ouvrirBrouillon(); rendre();
-      if (configLab) { configLab.rafraichir('reglages'); configLab.rafraichir('donnees'); }
+      if (configLab) { rafraichirReglages(); configLab.rafraichir('donnees'); }
     }).catch(function (err) {
       etat.alerte = { type: 'error', texte: 'Installation impossible : seuls les propriétaires du document peuvent créer des tables. (' + ((err && err.message) || err) + ')' };
       rendre();
@@ -1116,8 +1116,16 @@
   }
   function reglagesPropres() {
     var b = brouillon;
+    return '<div class="cl-panneau">' +
+      '<p class="fr-text--sm">Réservé aux propriétaires du document. Enregistré dans la description de la colonne <code>' + NOM_COLONNE_CONFIG + '</code> de la table Meteo. Les autres sous-onglets règlent les écrans, la météo et les signalements, et les deux niveaux.</p>' +
+      (window.DemoLab ? window.DemoLab.section(b.demonstration) : '') + '</div>';
+  }
+  function reglagesNiveaux() { return '<div class="cl-panneau">' + reglagesDeuxNiveaux(brouillon) + '</div>'; }
+  var RENDUS_REGLAGES = { reglages: reglagesPropres, ecrans: reglagesEcrans, meteo: reglagesMeteo, niveaux: reglagesNiveaux };
+  function rafraichirReglages() { if (configLab) Object.keys(RENDUS_REGLAGES).forEach(function (i) { configLab.rafraichir(i); }); }
+  function reglagesEcrans() {
+    var b = brouillon;
     var h = '<div class="cl-panneau">' +
-      '<p class="fr-text--sm">Réservé aux propriétaires du document. Enregistré dans la description de la colonne <code>' + NOM_COLONNE_CONFIG + '</code> de la table Meteo.</p>' +
       '<section><h2 class="fr-h5">Écrans du niveau ' + (pilotage() ? 'Pilotage' : 'Équipe') + '</h2><p class="fr-text--sm">Chaque écran assemble des zones. En mode affichage, les écrans défilent tour à tour. Les écrans du niveau ' + (pilotage() ? 'Équipe' : 'Pilotage') + ' se règlent depuis une vue de ce niveau.</p>';
     b.ecrans.forEach(function (e, i) {
       h += '<div class="mg-reglage-ecran"><div class="mg-deux"><div class="fr-input-group"><label class="fr-label" for="re-' + i + '">Titre de l\'écran ' + (i + 1) + '</label><input class="fr-input" id="re-' + i + '" data-r="ecrans.' + i + '.titre" value="' + esc(e.titre || '') + '"></div>' +
@@ -1134,7 +1142,12 @@
       h += '</ol><button type="button" class="fr-btn fr-btn--sm fr-btn--secondary" data-r-action="ajouter-zone" data-r-index="' + i + '">Ajouter une zone</button></div>';
     });
     h += '<ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm fr-mt-2w"><li><button type="button" class="fr-btn fr-btn--secondary" data-r-action="ajouter-ecran">Ajouter un écran</button></li>' +
-      '<li><button type="button" class="fr-btn fr-btn--tertiary" data-r-action="auto">Revenir à la composition automatique</button></li></ul></section>' +
+      '<li><button type="button" class="fr-btn fr-btn--tertiary" data-r-action="auto">Revenir à la composition automatique</button></li></ul></section>';
+    return h + '</div>';
+  }
+  function reglagesMeteo() {
+    var b = brouillon;
+    var h = '<div class="cl-panneau">' +
       '<section><h2 class="fr-h5">Météo et signalements</h2>' +
       '<div class="fr-input-group"><label class="fr-label" for="rg-rub">Rubriques<span class="fr-hint-text">Une par ligne. Par défaut : santé et sécurité, qualité de service, délais, moyens, équipe.</span></label><textarea class="fr-input" rows="5" id="rg-rub">' + esc((b.rubriques || DEFAUTS.rubriques).join('\n')) + '</textarea></div>' +
       '<div class="fr-input-group"><label class="fr-label" for="rg-esc">Niveaux d\'escalade<span class="fr-hint-text">Un par ligne, du plus proche au plus élevé.</span></label><textarea class="fr-input" rows="3" id="rg-esc">' + esc((b.escalade || DEFAUTS.escalade).join('\n')) + '</textarea></div>' +
@@ -1142,8 +1155,7 @@
       nombreR('rotation', 'Rotation des écrans en mode affichage (secondes)', b.rotation || DEFAUTS.rotation) + '</div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-we" data-r="weekend" data-r-type="case"' + (b.weekend ? ' checked' : '') + '><label class="fr-label" for="rg-we">Afficher le samedi et le dimanche dans la météo</label></div>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-meteo" data-r="meteo" data-r-type="case"' + (b.meteo !== false ? ' checked' : '') + '><label class="fr-label" for="rg-meteo">Afficher la météo du jour<span class="fr-hint-text">Facultative : masquée pour un nouvel espace. Les données de la table Meteo sont gardées.</span></label></div></section>';
-    h += window.DemoLab ? window.DemoLab.section(b.demonstration) : '';
-    return h + reglagesDeuxNiveaux(b) + '</div>';
+    return h + '</div>';
   }
   function ouvrirBrouillonVue() { ouvrirBrouillon(); }
   // Passerelle avec l'annuaire (table Structures de grist-annuaire ou grist-projet, facultative) : les équipes peuvent être
@@ -1243,6 +1255,9 @@
       page: brouillon.page,
       ongletInitial: location.hash === '#reglages' ? 'reglages' : 'vue',
       onglets: [{ id: 'reglages', libelle: 'Général', rendre: function (zone) { zone.innerHTML = reglagesPropres(); } },
+        { id: 'ecrans', libelle: 'Écrans', rendre: function (zone) { zone.innerHTML = reglagesEcrans(); } },
+        { id: 'meteo', libelle: 'Météo et signalements', rendre: function (zone) { zone.innerHTML = reglagesMeteo(); } },
+        { id: 'niveaux', libelle: 'Deux niveaux', rendre: function (zone) { zone.innerHTML = reglagesNiveaux(); } },
         { id: 'donnees', libelle: 'Données', rendre: rendreDonnees }],
       // Aperçu réel : l'outil lui-même s'affiche sous l'en-tête, avec les réglages en cours (même non enregistrés).
       surApercu: function (ouvert) {
@@ -1297,7 +1312,7 @@
       if (configLab) { configLab.enregistre(); configLab.message('success', 'Réglages enregistrés.'); }
       // Les équipes et la charge changent ce que proposent les réglages (choix de l'équipe de la vue, tables à ajouter).
       brouillon = null; ouvrirBrouillon(); rendre();
-      if (configLab) { configLab.rafraichir('reglages'); configLab.rafraichir('donnees'); }
+      if (configLab) { rafraichirReglages(); configLab.rafraichir('donnees'); }
     }).catch(function (err) {
       if (configLab) configLab.message('error', 'Enregistrement impossible : seuls les propriétaires du document peuvent modifier les réglages. (' + ((err && err.message) || err) + ')');
     });
@@ -1354,7 +1369,7 @@
       choisirVue(nv, eq).then(function (ok) {
         if (configLab) configLab.message(ok ? 'success' : 'info', ok ? 'Niveau appliqué à cette vue. Pour le garder, cliquez sur Enregistrer en haut à droite de la vue Grist.' : 'Niveau appliqué pour cette session (démonstration).');
         etat.ecran = 0; brouillon = null; ouvrirBrouillonVue(); return charger();
-      }).then(function () { rendre(); if (configLab) configLab.rafraichir('reglages'); }).catch(function (err) { if (configLab) configLab.message('error', String((err && err.message) || err)); });
+      }).then(function () { rendre(); if (configLab) rafraichirReglages(); }).catch(function (err) { if (configLab) configLab.message('error', String((err && err.message) || err)); });
       return;
     }
     if (el.hasAttribute('data-reprendre-structures')) { reprendreStructures(); return; }
@@ -1383,7 +1398,7 @@
   });
 
   // Les réglages de l'en-tête sont dans le brouillon : on les garde en redessinant.
-  function rendreReglagesEnGardant() { var y = window.scrollY; if (configLab) { configLab.rafraichir('reglages'); configLab.modifie(true); } window.scrollTo(0, y); }
+  function rendreReglagesEnGardant() { var y = window.scrollY; if (configLab) { rafraichirReglages(); configLab.modifie(true); } window.scrollTo(0, y); }
 
   ecoute.addEventListener('input', function (e) {
     var el = e.target;

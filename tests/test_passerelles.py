@@ -29,7 +29,7 @@ with sync_playwright() as p:
     t = copy.deepcopy(doc(pg)['tables']); pg.close()
     # 1. Seul : pas de table Structures.
     pg, f, err = ouvrir(b, {'tables': copy.deepcopy(t)})
-    f.locator('.cl-barre label', has_text='Réglages').click(); f.locator('#rg-eq').wait_for()
+    f.locator('.cl-barre label', has_text='Réglages').click(); f.locator('.cl-sous label', has_text='Deux niveaux').click(); f.locator('#rg-eq').wait_for()
     verifier('seul : pas de reprise sans annuaire', f.locator('[data-reprendre-structures]').count() == 0)
     pg.close()
     # 2. Relié : annuaire avec des structures de plusieurs types.
@@ -37,7 +37,7 @@ with sync_playwright() as p:
                        'lignes': [{'id': 1, 'Nom': 'Bureau des examens', 'Type': 'Équipe', 'Active': True}, {'id': 2, 'Nom': 'Bureau des concours', 'Type': 'Équipe', 'Active': True},
                                   {'id': 3, 'Nom': 'Ancien bureau', 'Type': 'Équipe', 'Active': False}, {'id': 4, 'Nom': 'Collège A', 'Type': 'Établissement', 'Active': True}]}
     pg, f, err = ouvrir(b, {'tables': t})
-    f.locator('.cl-barre label', has_text='Réglages').click(); f.locator('#rg-eq').wait_for()
+    f.locator('.cl-barre label', has_text='Réglages').click(); f.locator('.cl-sous label', has_text='Deux niveaux').click(); f.locator('#rg-eq').wait_for()
     verifier('relié : reprise proposée, type Équipe présélectionné', f.locator('[data-reprendre-structures]').count() == 1 and f.locator('#rg-eq-type').input_value() == 'Équipe')
     f.locator('#rg-eq').fill('Bureau des examens')
     f.locator('[data-reprendre-structures]').click(); pg.wait_for_timeout(300)
