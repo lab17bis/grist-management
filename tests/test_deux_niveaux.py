@@ -1,5 +1,5 @@
 """Deux niveaux (équipe et pilotage) dans un document Grist simulé : python3 tests/test_deux_niveaux.py
-Serveur attendu : la racine du dépôt sur PORT (par défaut 8780). Utilise l'API Grist simulée de test/grist-mock.js
+Serveur attendu : la racine du dépôt sur PORT (par défaut 8780). Utilise l'API Grist simulée de tests/grist-mock.js
 (options de la vue clé par clé, règles d'accès simulées)."""
 import os, sys, json, copy
 from playwright.sync_api import sync_playwright
@@ -10,7 +10,7 @@ ok = ko = 0
 def verifier(nom, cond):
     global ok, ko
     print(('OK   ' if cond else 'ÉCHEC ') + nom); ok += bool(cond); ko += (not cond)
-MOCK = open(os.environ.get('MOCK', '/home/claude/test/grist-mock.js')).read()
+MOCK = open(os.environ.get('MOCK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grist-mock.js'))).read()
 HOTE = '<!DOCTYPE html><html><body style="margin:0"><iframe id="w" style="width:100%;height:100vh;border:0"></iframe><script>window.charger=function(u){document.getElementById("w").src=u;};</script></body></html>'
 ACL_VIDE = {'res': [{'id': 1, 'tableId': '*', 'colIds': '*'}], 'regles': []}
 def ouvrir(b, mock):

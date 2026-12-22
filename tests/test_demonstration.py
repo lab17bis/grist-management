@@ -1,6 +1,6 @@
 """Réglage « Document de démonstration » (lot commun, commun/demonstration.js) dans grist-management :
 un signalement ajouté porte une identité fictive au lieu du nom de la personne connectée.
-Serveur attendu : le dossier parent du dépôt sur PORT (par défaut 8780). API Grist simulée de /home/claude/test/grist-mock.js."""
+Serveur attendu : le dossier parent du dépôt sur PORT (par défaut 8780). API Grist simulée de tests/grist-mock.js."""
 import os, sys, json
 from playwright.sync_api import sync_playwright
 PORT = os.environ.get('PORT', '8780')
@@ -8,7 +8,7 @@ ok = ko = 0
 def verifier(nom, cond, detail=''):
     global ok, ko
     print(('OK   ' if cond else 'ÉCHEC ') + nom + ('' if cond or not detail else ' — ' + str(detail))); ok += bool(cond); ko += (not cond)
-MOCK = open(os.environ.get('MOCK', '/home/claude/test/grist-mock.js')).read()
+MOCK = open(os.environ.get('MOCK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grist-mock.js'))).read()
 HOTE = '<!DOCTYPE html><html><body style="margin:0"><iframe id="w" style="width:100%;height:100vh;border:0"></iframe><script>window.charger=function(u){document.getElementById("w").src=u;};</script></body></html>'
 def ouvrir(b, mock, erreurs, ancre=''):
     pg = b.new_page(viewport={'width': 1280, 'height': 900})

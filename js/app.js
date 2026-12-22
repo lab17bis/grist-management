@@ -481,7 +481,7 @@
 
   function zoneMeteo() {
     var jours = joursAffiches(), auj = aujourdhui();
-    var h = '<div class="mg-meteo-defil"><table class="mg-meteo"><caption class="fr-sr-only">Météo des ' + jours.length + ' derniers jours par rubrique</caption><thead><tr><th scope="col">Rubrique</th>' +
+    var h = '<div class="mg-meteo-defil" tabindex="0" role="group" aria-label="Tableau, défilement horizontal possible"><table class="mg-meteo"><caption class="fr-sr-only">Météo des ' + jours.length + ' derniers jours par rubrique</caption><thead><tr><th scope="col">Rubrique</th>' +
       jours.map(function (j) { return '<th scope="col"' + (j === auj ? ' class="mg-meteo__auj"' : '') + '>' + (j === auj ? 'Auj.' : esc(dateTexte(j, { weekday: 'short', day: 'numeric' }))) + '</th>'; }).join('') + '</tr></thead><tbody>';
     C.rubriques.forEach(function (r) {
       h += '<tr><th scope="row">' + esc(r) + '</th>' + jours.map(function (j) {
@@ -494,7 +494,7 @@
     h += '</tbody></table></div><p class="mg-legende" aria-hidden="true">' + STATUTS_METEO.map(function (s) { return '<span class="mg-legende__el"><span class="mg-pastille mg-statut--' + s.code + '">' + s.symbole + '</span> ' + esc(s.nom) + '</span>'; }).join('') + '</p>';
     // Commentaires du jour sur les rubriques non conformes.
     var alertes = C.rubriques.map(function (r) { return meteoDu(auj, r); }).filter(function (m) { return m && m.Statut !== 'Conforme' && m.Commentaire; });
-    if (alertes.length) h += '<ul class="mg-commentaires">' + alertes.map(function (m) { return '<li>' + badge(m.Statut, statutMeteo(m.Statut).badge) + ' <strong>' + esc(m.Rubrique) + '</strong> : ' + esc(m.Commentaire) + '</li>'; }).join('') + '</ul>';
+    if (alertes.length) h += '<ul class="mg-commentaires">' + alertes.map(function (m) { return '<li>' + badge(m.Statut || 'Statut non renseigné', (statutMeteo(m.Statut) || { badge: '' }).badge) + ' <strong>' + esc(m.Rubrique) + '</strong> : ' + esc(m.Commentaire) + '</li>'; }).join('') + '</ul>';
     // Saisie du jour.
     h += '<details class="mg-saisie fr-mt-2w"' + (etat.saisieOuverte ? ' open' : '') + '><summary>Renseigner la météo du jour</summary><form data-form="meteo" class="fr-mt-2w">';
     C.rubriques.forEach(function (r, i) {
@@ -589,7 +589,7 @@
     // Tendance des semaines précédentes, répartition seulement.
     var n = Math.max(2, Math.min(12, num(C.semainesCharge) || 6)), sems = [];
     for (var i = n - 1; i >= 0; i--) sems.push(sem - i * 7 * 86400);
-    h += '<details class="fr-mt-2w"><summary>Les ' + n + ' dernières semaines</summary><div class="mg-meteo-defil"><table class="mg-meteo"><caption class="fr-sr-only">Répartition des réponses par semaine</caption><thead><tr><th scope="col">Niveau</th>' +
+    h += '<details class="fr-mt-2w"><summary>Les ' + n + ' dernières semaines</summary><div class="mg-meteo-defil" tabindex="0" role="group" aria-label="Tableau, défilement horizontal possible"><table class="mg-meteo"><caption class="fr-sr-only">Répartition des réponses par semaine</caption><thead><tr><th scope="col">Niveau</th>' +
       sems.map(function (x) { return '<th scope="col">' + esc(dateTexte(x, { day: 'numeric', month: 'short' })) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       NIVEAUX_CHARGE.map(function (nv) { return '<tr><th scope="row">' + esc(nv.nom) + '</th>' + sems.map(function (x) { return '<td>' + chargeSemaine(x).filter(function (c) { return c.Niveau === nv.nom; }).length + '</td>'; }).join('') + '</tr>'; }).join('') +
       '</tbody></table></div></details>';
@@ -625,7 +625,7 @@
     var eqs = equipesConnues(), sem = lundi(aujourdhui()), sems = [];
     if (!eqs.length) return '<p class="mg-vide">Aucune équipe : renseignez la liste des équipes dans les réglages.</p>';
     for (var i = 5; i >= 0; i--) sems.push(sem - i * 7 * 86400);
-    var h = '<div class="mg-meteo-defil"><table class="mg-meteo"><caption class="fr-sr-only">Tension de charge par équipe et par semaine</caption><thead><tr><th scope="col">Équipe</th>' +
+    var h = '<div class="mg-meteo-defil" tabindex="0" role="group" aria-label="Tableau, défilement horizontal possible"><table class="mg-meteo"><caption class="fr-sr-only">Tension de charge par équipe et par semaine</caption><thead><tr><th scope="col">Équipe</th>' +
       sems.map(function (x) { return '<th scope="col"' + (x === sem ? ' class="mg-meteo__auj"' : '') + '>' + esc(dateTexte(x, { day: 'numeric', month: 'short' })) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       eqs.map(function (e) {
         return '<tr><th scope="row">' + esc(e) + '</th>' + sems.map(function (x) {

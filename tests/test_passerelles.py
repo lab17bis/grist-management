@@ -1,5 +1,5 @@
 """Passerelle avec l'annuaire : les équipes reprises des structures d'un type choisi (table Structures facultative).
-Serveur attendu : /home/claude sur PORT (par défaut 8780). API Grist simulée de test/grist-mock.js."""
+Serveur attendu : /home/claude sur PORT (par défaut 8780). API Grist simulée de tests/grist-mock.js."""
 import os, sys, json, copy
 from playwright.sync_api import sync_playwright
 PORT = os.environ.get('PORT', '8780')
@@ -7,7 +7,7 @@ ok = ko = 0
 def verifier(nom, cond):
     global ok, ko
     print(('OK   ' if cond else 'ÉCHEC ') + nom); ok += bool(cond); ko += (not cond)
-MOCK = open(os.environ.get('MOCK', '/home/claude/test/grist-mock.js')).read()
+MOCK = open(os.environ.get('MOCK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grist-mock.js'))).read()
 HOTE = '<!DOCTYPE html><html><body style="margin:0"><iframe id="w" style="width:100%;height:100vh;border:0"></iframe><script>window.charger=function(u){document.getElementById("w").src=u;};</script></body></html>'
 def ouvrir(b, mock):
     pg = b.new_page(viewport={'width': 1280, 'height': 900}); err = []
