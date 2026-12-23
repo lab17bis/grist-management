@@ -758,9 +758,10 @@
     var ec = ecrans();
     if (etat.ecran >= ec.length) etat.ecran = 0;
     var e = ec[etat.ecran];
-    var h = '<div class="mg-barre"><nav class="mg-ecrans" aria-label="Écrans"><ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm">' +
-      ec.map(function (x, i) { return '<li><button type="button" class="fr-btn' + (i === etat.ecran ? '' : ' fr-btn--secondary') + '" data-ecran="' + i + '"' + (i === etat.ecran ? ' aria-current="page"' : '') + '>' + esc(x.titre || 'Écran ' + (i + 1)) + '</button></li>'; }).join('') +
-      '</ul></nav><p class="mg-niveau">' + (pilotage() ? badge('Pilotage', 'purple-glycine') : badge(vue.equipe ? 'Équipe ' + vue.equipe : 'Équipe', 'blue-ecume')) + '</p><p class="mg-horloge" aria-hidden="true"></p>' +
+    var h = '<div class="mg-barre">' + window.NavLab.nav(ec.map(function (x, i) {
+      return { libelle: x.titre || 'Écran ' + (i + 1), attributs: 'data-ecran="' + i + '"', actif: i === etat.ecran };
+    }), { libelle: 'Écrans', classe: 'mg-ecrans' }) +
+      '<p class="mg-niveau">' + (pilotage() ? badge('Pilotage', 'purple-glycine') : badge(vue.equipe ? 'Équipe ' + vue.equipe : 'Équipe', 'blue-ecume')) + '</p><p class="mg-horloge" aria-hidden="true"></p>' +
       '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-fullscreen-line fr-btn--icon-left mg-bouton-affichage" data-action="affichage">' + (etat.affichage ? 'Quitter le mode affichage' : 'Mode affichage') + '</button></div>' +
       blocAlerte() + blocColonnesManquantes() + '<div class="mg-grille">' + (e.zones || []).map(rendreZone).join('') + '</div>';
     app.innerHTML = h;

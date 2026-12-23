@@ -4,6 +4,9 @@ Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans ret
 
 
 ## En essai (adresse sans numéro, pas encore dans v1)
+
+- Écrans : navigation principale du DSFR, sur une seule ligne, y compris sur téléphone.
+- Éditeur : la barre et ses rubriques suivent le DSFR (navigation principale, puis onglets posés sur le panneau) ; « Enregistrer » est centré dans sa ligne ; sur un écran étroit, la navigation passe dessous et défile.
 - Météo : cinq jours affichés par défaut (dix auparavant ; un nombre déjà réglé est conservé), et le jour présent toujours visible.
 - Météo : les jours affichés se choisissent un par un dans les réglages (du lundi au vendredi par défaut). L'ancienne case « samedi et dimanche » est reprise.
 - Date de l'en-tête sans majuscules.
