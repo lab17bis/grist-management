@@ -46,7 +46,7 @@
   var DEFAUTS = {
     rubriques: ['Santé et sécurité', 'Qualité de service', 'Délais', 'Moyens', 'Équipe'],
     escalade: ['Équipe', 'Encadrement', 'Direction'],
-    joursMeteo: 10, delaiSignalement: 5, rotation: 30,
+    joursMeteo: 5, joursTravail: [1, 2, 3, 4, 5], delaiSignalement: 5, rotation: 30,
     equipes: [], nomPilotage: 'Pilotage', semainesCharge: 6
   };
   var TYPES_ZONE = [
@@ -350,11 +350,16 @@
   // Données métier
   // ---------------------------------------------------------------------------
 
+  // Jours travaillés (0 = dimanche). L'ancienne case « samedi et dimanche » reste comprise tant que les jours n'ont pas été choisis.
+  function joursTravail(c) {
+    if (Array.isArray(c.joursTravail) && c.joursTravail.length) return c.joursTravail.map(num);
+    return c.weekend ? [0, 1, 2, 3, 4, 5, 6] : DEFAUTS.joursTravail;
+  }
   function joursAffiches() {
-    var res = [], d = aujourdhui(), n = Math.max(3, Math.min(31, num(C.joursMeteo) || 10)), garde = 0;
-    while (res.length < n && garde++ < 80) {
-      var j = new Date(d * 1000).getUTCDay();
-      if (C.weekend || (j !== 0 && j !== 6)) res.unshift(d);
+    var res = [], d = aujourdhui(), n = Math.max(3, Math.min(31, num(C.joursMeteo) || DEFAUTS.joursMeteo)), garde = 0, travail = joursTravail(C);
+    while (res.length < n && garde++ < 250) {
+      // Aujourd'hui reste affiché même un jour non travaillé, pour voir ce qui vient d'être saisi.
+      if (!res.length || travail.indexOf(new Date(d * 1000).getUTCDay()) >= 0) res.unshift(d);
       d -= 86400;
     }
     return res;
@@ -509,18 +514,58 @@
     return h;
   }
 
+  function fermerPriorite() { etat.prioModif = null; etat.brouillons.prioModif = null; }
+
+  // Suivi des signalements au niveau Pilotage : combien, à quelle vitesse, et l'accès à la liste derrière chaque nombre.
+  // Pas de jauge ni d'objectif : seulement ce qui s'est passé. Aucun nom d'agent.
+  function moisDe(sec) { var d = new Date(sec * 1000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function nomMois(m) { var t = new Date(+m.slice(0, 4), +m.slice(5) - 1, 15).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function delaiMoyen(l) {
+    var x = l.filter(function (s) { return s.Signale_le && s.Resolu_le; });
+    return x.length ? Math.round(x.reduce(function (t, s) { return t + Math.max(0, s.Resolu_le - s.Signale_le) / 86400; }, 0) / x.length) : null;
+  }
+  function jours(n) { return n === null ? '–' : n < 1 ? 'moins d\'un jour' : n + ' jour' + (n > 1 ? 's' : ''); }
+  function filtrerSignalements(f) {
+    var tous = (data.Signalements || []).filter(dansEquipe), delai = num(C.delaiSignalement);
+    if (f === 'delai') return signalementsOuverts().filter(function (s) { return delai && ageSignalement(s) > delai; });
+    if (/^ouverts:/.test(f)) return tous.filter(function (s) { return s.Signale_le && moisDe(s.Signale_le) === f.slice(8); });
+    if (/^resolus:/.test(f)) return tous.filter(function (s) { return s.Statut === 'Résolu' && s.Resolu_le && moisDe(s.Resolu_le) === f.slice(8); });
+    return escalades();
+  }
+  function bilanSignalements() {
+    var tous = (data.Signalements || []).filter(dansEquipe);
+    if (!tous.some(function (s) { return s.Signale_le; })) return '';
+    var n = new Date(), mois = [];
+    for (var k = 3; k >= 0; k--) mois.push(moisDe(new Date(n.getFullYear(), n.getMonth() - k, 15).getTime() / 1000));
+    mois = mois.filter(function (m, i) { return i === 3 || filtrerSignalements('ouverts:' + m).length || filtrerSignalements('resolus:' + m).length; });
+    function nombre(f, v, quoi) { return v ? '<button type="button" class="mg-nombre" data-filtre-sig="' + f + '"' + (etat.filtreSig === f ? ' aria-current="true"' : '') + '>' + v + '<span class="fr-sr-only"> ' + esc(quoi) + ', voir la liste</span></button>' : '0'; }
+    var att = escalades().length, hors = filtrerSignalements('delai').length;
+    var recents = tous.filter(function (s) { return s.Statut === 'Résolu' && s.Resolu_le && s.Resolu_le > Date.now() / 1000 - 30 * 86400; }), dm = delaiMoyen(recents);
+    return '<ul class="mg-chiffres fr-mb-2w"><li class="mg-chiffre"><span class="mg-chiffre__n">' + att + '</span><span class="mg-chiffre__lib">à traiter</span></li>' +
+      '<li class="mg-chiffre' + (hors ? ' mg-statut--rouge' : '') + '"><span class="mg-chiffre__n">' + nombre('delai', hors, 'hors délai') + '</span><span class="mg-chiffre__lib">hors délai, toutes équipes</span></li>' +
+      '<li class="mg-chiffre"><span class="mg-chiffre__n">' + (dm === null ? '–' : dm + ' j') + '</span><span class="mg-chiffre__lib">pour résoudre, sur 30 jours</span></li></ul>' +
+      '<div class="fr-table fr-table--sm mg-bilan"><div class="fr-table__wrapper"><div class="fr-table__container"><div class="fr-table__content"><table><caption>Signalements par mois</caption><thead><tr><th scope="col">Mois</th><th scope="col">Ouverts</th><th scope="col">Résolus</th><th scope="col">Délai moyen</th></tr></thead><tbody>' +
+      mois.map(function (m) {
+        var o = filtrerSignalements('ouverts:' + m), re = filtrerSignalements('resolus:' + m);
+        return '<tr><th scope="row">' + esc(nomMois(m)) + '</th><td>' + nombre('ouverts:' + m, o.length, 'signalements ouverts en ' + nomMois(m)) + '</td><td>' + nombre('resolus:' + m, re.length, 'signalements résolus en ' + nomMois(m)) + '</td><td>' + jours(delaiMoyen(re)) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div></div></div>' +
+      '<h3 class="fr-h6 mg-sig-titre" id="mg-sig-titre" tabindex="-1">' + (etat.filtreSig ? esc(etat.filtreSig === 'delai' ? 'Hors délai' : (/^ouverts/.test(etat.filtreSig) ? 'Ouverts : ' : 'Résolus : ') + nomMois(etat.filtreSig.slice(8)).toLowerCase()) : 'À traiter') + '</h3>' +
+      (etat.filtreSig ? '<p><button type="button" class="fr-tag fr-tag--sm fr-tag--dismiss" data-filtre-sig="">Revenir à la liste à traiter</button></p>' : '');
+  }
+
   function zoneSignalements(z, auPilotage) {
-    var ouv = auPilotage ? escalades() : signalementsOuverts(), delai = num(C.delaiSignalement);
-    var h = '';
+    var ouv = auPilotage ? (etat.filtreSig ? filtrerSignalements(etat.filtreSig) : escalades()) : signalementsOuverts(), delai = num(C.delaiSignalement);
+    var h = auPilotage ? bilanSignalements() : '';
     if (!ouv.length) h += '<p class="mg-vide">' + (auPilotage ? 'Aucun signalement escaladé ni demande d\'arbitrage en attente.' : 'Aucun signalement ouvert.') + '</p>';
     else h += '<ul class="mg-signalements">' + ouv.slice(0, 12).map(function (s) {
-      var age = ageSignalement(s), horsDelai = delai && age > delai;
+      var fini = s.Statut === 'Résolu', age = ageSignalement(s), horsDelai = !fini && delai && age > delai;
       var niv = C.escalade.indexOf(s.Escalade);
-      h = '<li class="mg-signalement mg-gravite--' + (COULEUR_GRAVITE[s.Gravite] || 'info') + '"><p class="mg-signalement__titre">' + esc(s.Titre) + '</p>' +
+      var h = '<li class="mg-signalement mg-gravite--' + (COULEUR_GRAVITE[s.Gravite] || 'info') + '"><p class="mg-signalement__titre">' + esc(s.Titre) + '</p>' +
         '<p class="mg-signalement__meta">' + (s.Nature === NATURES[1] ? badge('Arbitrage', 'purple-glycine') + ' ' : '') + (pilotage() && s.Equipe ? badge(s.Equipe, 'blue-ecume') + ' ' : '') + badge(s.Gravite, COULEUR_GRAVITE[s.Gravite]) + ' ' + badge(s.Statut, s.Statut === 'En cours' ? 'info' : '') + ' ' + (s.Rubrique ? badge(s.Rubrique) : '') +
         (niv > 0 ? ' ' + badge('Escaladé : ' + s.Escalade, 'new') : '') + '</p>' +
-        '<p class="mg-signalement__info">Ouvert depuis ' + age + ' jour' + (age > 1 ? 's' : '') + (horsDelai ? ' · <strong class="mg-texte-erreur">délai de ' + delai + ' jours dépassé</strong>' : '') +
+        '<p class="mg-signalement__info">' + (fini ? (s.Resolu_le ? 'Résolu en ' + jours(delaiMoyen([s])) : 'Résolu') + (s.Resolution ? ' : ' + esc(s.Resolution) : '') : 'Ouvert depuis ' + age + ' jour' + (age > 1 ? 's' : '')) + (horsDelai ? ' · <strong class="mg-texte-erreur">délai de ' + delai + ' jours dépassé</strong>' : '') +
         (s.Responsable ? ' · suivi par ' + esc(s.Responsable) : '') + '</p>';
+      if (fini) return h + '</li>';
       if (etat.resolution === s.id) {
         h += '<form data-form="resoudre" data-id="' + s.id + '" class="mg-saisie">' +
           '<div class="fr-input-group"><label class="fr-label" for="res-' + s.id + '">' + (s.Nature === NATURES[1] ? 'Quel arbitrage a été rendu ?' : 'Comment le problème a-t-il été résolu ?') + '</label><input class="fr-input" id="res-' + s.id + '" required></div>' +
@@ -547,25 +592,32 @@
     return h;
   }
 
+  // Champs d'une priorité : le même formulaire sert à publier et à modifier.
+  function champsPriorite(p, attr, b) {
+    return '<div class="mg-deux"><div class="fr-select-group"><label class="fr-label" for="' + p + '-type">Type</label><select class="fr-select" id="' + p + '-type" ' + attr + '="Type">' +
+      TYPES_PRIORITE.map(function (t) { return '<option' + ((b.Type || TYPES_PRIORITE[1]) === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fr-input-group"><label class="fr-label" for="' + p + '-fin">Jusqu\'au (facultatif)</label><input class="fr-input" type="date" id="' + p + '-fin" ' + attr + '="Fin" value="' + esc(b.Fin || '') + '"></div></div>' +
+      '<div class="fr-input-group"><label class="fr-label" for="' + p + '-titre">Intitulé</label><input class="fr-input" id="' + p + '-titre" ' + attr + '="Titre" value="' + esc(b.Titre || '') + '" required></div>' +
+      '<div class="fr-input-group"><label class="fr-label" for="' + p + '-detail">Précisions (facultatif)</label><textarea class="fr-input" id="' + p + '-detail" rows="2" ' + attr + '="Detail">' + esc(b.Detail || '') + '</textarea></div>';
+  }
   function zonePriorites() {
     var l = prioritesActives(), b = etat.brouillons.prio || {};
     var h = !l.length ? '<p class="mg-vide">Aucune priorité ni point chaud publiés' + (vue.equipe ? ' pour l\'équipe ' + esc(vue.equipe) : '') + '.</p>' :
       '<ul class="mg-priorites">' + l.map(function (p) {
-        var chaud = p.Type === TYPES_PRIORITE[0];
-        return '<li class="mg-priorite' + (chaud ? ' mg-priorite--chaud' : '') + '"><p class="mg-priorite__titre">' + badge(p.Type || TYPES_PRIORITE[1], chaud ? 'warning' : 'info') + ' ' + esc(p.Titre) + '</p>' +
+        var chaud = p.Type === TYPES_PRIORITE[0], classe = '<li class="mg-priorite' + (chaud ? ' mg-priorite--chaud' : '');
+        if (etat.prioModif === p.id && peutPublier(p.Equipe)) {
+          return classe + '"><form data-form="priorite-modif" data-id="' + p.id + '" class="mg-saisie">' + champsPriorite('pm', 'data-prio-modif', etat.brouillons.prioModif || {}) +
+            '<ul class="mg-gestes"><li><button type="submit" class="fr-btn fr-btn--sm">Enregistrer</button></li><li><button type="button" class="fr-btn fr-btn--sm fr-btn--secondary" data-action="annuler-priorite">Annuler</button></li></ul></form></li>';
+        }
+        var nom = '<span class="fr-sr-only"> : ' + esc(p.Titre) + '</span>';
+        return classe + '"><div class="mg-priorite__corps"><p class="mg-priorite__titre">' + badge(p.Type || TYPES_PRIORITE[1], chaud ? 'warning' : 'info') + ' ' + esc(p.Titre) + '</p>' +
           (p.Detail ? '<p class="mg-priorite__detail">' + esc(p.Detail) + '</p>' : '') +
-          '<p class="mg-action__meta">' + (p.Fin ? 'Jusqu\'au ' + esc(dateTexte(p.Fin)) : 'Sans date de fin') + (p.Publie_par ? ' · publié par ' + esc(p.Publie_par) : '') + (pilotage() && p.Equipe ? ' · ' + esc(p.Equipe) : '') + '</p>' +
-          (peutPublier(p.Equipe) ? '<ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm mg-saisie"><li><button type="button" class="fr-btn fr-btn--tertiary" data-priorite="' + p.id + '">Retirer</button></li></ul>' : '') + '</li>';
+          '<p class="mg-action__meta">' + (p.Fin ? 'Jusqu\'au ' + esc(dateTexte(p.Fin)) : 'Sans date de fin') + (p.Publie_par ? ' · publié par ' + esc(p.Publie_par) : '') + (pilotage() && p.Equipe ? ' · ' + esc(p.Equipe) : '') + '</p></div>' +
+          (peutPublier(p.Equipe) ? '<ul class="mg-gestes mg-saisie"><li><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" id="pm-' + p.id + '" data-modifier-priorite="' + p.id + '">Modifier' + nom + '</button></li><li><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-priorite="' + p.id + '">Retirer' + nom + '</button></li></ul>' : '') + '</li>';
       }).join('') + '</ul>';
     if (!peutPublier(vue.equipe)) return h + RESERVE_MANAGER;
-    h += '<details class="mg-saisie fr-mt-2w"><summary>Publier une priorité ou un point chaud</summary><form data-form="priorite" class="fr-mt-2w">' +
-      '<div class="mg-deux"><div class="fr-select-group"><label class="fr-label" for="pr-type">Type</label><select class="fr-select" id="pr-type" data-prio="Type">' +
-      TYPES_PRIORITE.map(function (t) { return '<option' + ((b.Type || TYPES_PRIORITE[1]) === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="fr-input-group"><label class="fr-label" for="pr-fin">Jusqu\'au (facultatif)</label><input class="fr-input" type="date" id="pr-fin" data-prio="Fin" value="' + esc(b.Fin || '') + '"></div></div>' +
-      '<div class="fr-input-group"><label class="fr-label" for="pr-titre">Intitulé</label><input class="fr-input" id="pr-titre" data-prio="Titre" value="' + esc(b.Titre || '') + '" required></div>' +
-      '<div class="fr-input-group"><label class="fr-label" for="pr-detail">Précisions (facultatif)</label><textarea class="fr-input" id="pr-detail" rows="2" data-prio="Detail">' + esc(b.Detail || '') + '</textarea></div>' +
+    return h + '<details class="mg-saisie fr-mt-2w"><summary>Publier une priorité ou un point chaud</summary><form data-form="priorite" class="fr-mt-2w">' + champsPriorite('pr', 'data-prio', b) +
       '<button type="submit" class="fr-btn">Publier</button></form></details>';
-    return h;
   }
 
   // Répartition des réponses d'une semaine ; les réponses ne sont jamais montrées avec leur auteur, sauf choix de l'agent.
@@ -655,7 +707,7 @@
       return '<section class="mg-actions__col' + (g[1] ? ' mg-statut-bord--' + g[1] : '') + '"><h3 class="fr-h6">' + g[0] + ' <span class="mg-compte">(' + g[2].length + ')</span></h3>' +
         (g[2].length ? '<ul class="mg-actions__liste">' + g[2].slice(0, 8).map(function (a) {
           return '<li><p class="mg-action__titre">' + esc(a.intitule) + '</p><p class="mg-action__meta">' + (a.responsable ? esc(a.responsable) + ' · ' : '') + (a.echeance ? esc(dateTexte(a.echeance)) : 'sans échéance') + ' · ' + badge(a.source) + ' ' + esc(a.origine) + '</p>' +
-            (a.etats.length ? '<div class="mg-saisie"><label class="fr-sr-only" for="ac-' + a.table + a.id + '">État</label><select class="fr-select fr-select--sm mg-select-etat" id="ac-' + a.table + a.id + '" data-action-table="' + a.table + '" data-action-id="' + a.id + '">' +
+            (a.etats.length ? '<div class="mg-saisie"><label class="fr-sr-only" for="ac-' + a.table + a.id + '">État</label><select class="fr-select mg-select-etat" id="ac-' + a.table + a.id + '" data-action-table="' + a.table + '" data-action-id="' + a.id + '">' +
               a.etats.map(function (e) { return '<option' + (e === a.etat ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select></div>' : '') + '</li>';
         }).join('') + '</ul>' + (g[2].length > 8 ? '<p class="fr-text--sm">Et ' + (g[2].length - 8) + ' autre(s).</p>' : '') : '<p class="mg-vide">Aucune.</p>') + '</section>';
     }).join('') + '</div>' + decision;
@@ -753,15 +805,25 @@
     var ec = ecrans();
     if (etat.ecran >= ec.length) etat.ecran = 0;
     var e = ec[etat.ecran];
-    var h = '<div class="mg-barre"><nav class="mg-ecrans" aria-label="Écrans"><ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm">' +
-      ec.map(function (x, i) { return '<li><button type="button" class="fr-btn' + (i === etat.ecran ? '' : ' fr-btn--secondary') + '" data-ecran="' + i + '"' + (i === etat.ecran ? ' aria-current="page"' : '') + '>' + esc(x.titre || 'Écran ' + (i + 1)) + '</button></li>'; }).join('') +
-      '</ul></nav><p class="mg-niveau">' + (pilotage() ? badge('Pilotage', 'purple-glycine') : badge(vue.equipe ? 'Équipe ' + vue.equipe : 'Équipe', 'blue-ecume')) + '</p><p class="mg-horloge" aria-hidden="true"></p>' +
+    var h = '<div class="mg-barre">' + window.NavLab.nav(ec.map(function (x, i) {
+      return { libelle: x.titre || 'Écran ' + (i + 1), attributs: 'data-ecran="' + i + '"', actif: i === etat.ecran };
+    }), { libelle: 'Écrans', classe: 'mg-ecrans' }) +
+      '<p class="mg-niveau">' + (pilotage() ? badge('Pilotage', 'purple-glycine') : badge(vue.equipe ? 'Équipe ' + vue.equipe : 'Équipe', 'blue-ecume')) + '</p><p class="mg-horloge" aria-hidden="true"></p>' +
       '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-fullscreen-line fr-btn--icon-left mg-bouton-affichage" data-action="affichage">' + (etat.affichage ? 'Quitter le mode affichage' : 'Mode affichage') + '</button></div>' +
-      blocAlerte() + blocColonnesManquantes() + '<div class="mg-grille">' + (e.zones || []).map(rendreZone).join('') + '</div>';
+      '<h1 class="fr-sr-only">' + esc(e.titre || 'Écran ' + (etat.ecran + 1)) + '</h1>' + blocAlerte() + blocColonnesManquantes() + '<div class="mg-grille">' + (e.zones || []).map(rendreZone).join('') + '</div>';
     app.innerHTML = h;
     majHorloge();
     monterTableaux();
+    if (!etat.affichage) adresse.noter(); // pas en affichage mural : la rotation remplirait l'historique
   }
+
+  // Une adresse par écran : #/ecran/2 ; le premier écran n'en a pas.
+  function ecranDe(a) { var m = /^\/ecran\/(\d+)$/.exec(a); return m ? Math.max(0, +m[1] - 1) : 0; }
+  var adresse = window.ErgoLab.adresses({
+    lire: function () { return etat.ecran ? '/ecran/' + (etat.ecran + 1) : ''; },
+    ouvrir: function (a) { etat.ecran = ecranDe(a); etat.alerte = null; rendre(); }
+  });
+  etat.ecran = ecranDe(adresse.initiale);
 
   // ---------------------------------------------------------------------------
   // Installation
@@ -882,6 +944,8 @@
   // La colonne des réglages n'en fait pas partie : elle est créée au premier enregistrement.
   function colonnesManquantes() {
     if (DEMO || PUBLIC || !meta.tables.length) return [];
+    // Colonnes que la personne n'a pas le droit de lire : Grist en masque le nom, on ne peut pas dire ce qui manque.
+    if ((meta.colonnes || []).some(function (c) { return !c.colId; })) return [];
     var sch = schemaMg(), r = [];
     Object.keys(sch).forEach(function (t) {
       if (!aTable(t)) return;
@@ -1123,11 +1187,16 @@
   function reglagesNiveaux() { return '<div class="cl-panneau">' + reglagesDeuxNiveaux(brouillon) + '</div>'; }
   var RENDUS_REGLAGES = { reglages: reglagesPropres, ecrans: reglagesEcrans, meteo: reglagesMeteo, niveaux: reglagesNiveaux };
   function rafraichirReglages() { if (configLab) Object.keys(RENDUS_REGLAGES).forEach(function (i) { configLab.rafraichir(i); }); }
+  var ecranRegle = 0; // écran montré dans les réglages : un à la fois
   function reglagesEcrans() {
     var b = brouillon;
     var h = '<div class="cl-panneau">' +
       '<section><h2 class="fr-h5">Écrans du niveau ' + (pilotage() ? 'Pilotage' : 'Équipe') + '</h2><p class="fr-text--sm">Chaque écran assemble des zones. En mode affichage, les écrans défilent tour à tour. Les écrans du niveau ' + (pilotage() ? 'Équipe' : 'Pilotage') + ' se règlent depuis une vue de ce niveau.</p>';
+    if (ecranRegle >= b.ecrans.length) ecranRegle = Math.max(0, b.ecrans.length - 1);
+    if (b.ecrans.length > 1) h += '<div class="fr-select-group mg-choix-ecran" data-cl-hors-reglages><label class="fr-label" for="re-choix">Écran à régler</label><select class="fr-select" id="re-choix">' +
+      b.ecrans.map(function (e, i) { var n = (e.zones || []).length; return '<option value="' + i + '"' + (i === ecranRegle ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(e.titre || 'Sans titre') + ' (' + n + (n > 1 ? ' zones' : ' zone') + ')</option>'; }).join('') + '</select></div>';
     b.ecrans.forEach(function (e, i) {
+      if (i !== ecranRegle) return;
       h += '<div class="mg-reglage-ecran"><div class="mg-deux"><div class="fr-input-group"><label class="fr-label" for="re-' + i + '">Titre de l\'écran ' + (i + 1) + '</label><input class="fr-input" id="re-' + i + '" data-r="ecrans.' + i + '.titre" value="' + esc(e.titre || '') + '"></div>' +
         '<div class="mg-reglage-outils"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-r-action="monter" data-r-liste="ecrans" data-r-index="' + i + '"' + (i ? '' : ' disabled') + '>Monter</button>' +
         '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-r-action="supprimer" data-r-liste="ecrans" data-r-index="' + i + '">Supprimer l\'écran</button></div></div><ol class="mg-reglage-zones">';
@@ -1151,9 +1220,12 @@
       '<section><h2 class="fr-h5">Météo et signalements</h2>' +
       '<div class="fr-input-group"><label class="fr-label" for="rg-rub">Rubriques<span class="fr-hint-text">Une par ligne. Par défaut : santé et sécurité, qualité de service, délais, moyens, équipe.</span></label><textarea class="fr-input" rows="5" id="rg-rub">' + esc((b.rubriques || DEFAUTS.rubriques).join('\n')) + '</textarea></div>' +
       '<div class="fr-input-group"><label class="fr-label" for="rg-esc">Niveaux d\'escalade<span class="fr-hint-text">Un par ligne, du plus proche au plus élevé.</span></label><textarea class="fr-input" rows="3" id="rg-esc">' + esc((b.escalade || DEFAUTS.escalade).join('\n')) + '</textarea></div>' +
-      '<div class="mg-trois">' + nombreR('joursMeteo', 'Jours affichés dans la météo', b.joursMeteo || DEFAUTS.joursMeteo) + nombreR('delaiSignalement', 'Délai de résolution d\'un signalement (jours)', b.delaiSignalement || DEFAUTS.delaiSignalement) +
+      '<div class="mg-trois">' + nombreR('joursMeteo', 'Nombre de jours affichés dans la météo', b.joursMeteo || DEFAUTS.joursMeteo) + nombreR('delaiSignalement', 'Délai de résolution d\'un signalement (jours)', b.delaiSignalement || DEFAUTS.delaiSignalement) +
       nombreR('rotation', 'Rotation des écrans en mode affichage (secondes)', b.rotation || DEFAUTS.rotation) + '</div>' +
-      '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-we" data-r="weekend" data-r-type="case"' + (b.weekend ? ' checked' : '') + '><label class="fr-label" for="rg-we">Afficher le samedi et le dimanche dans la météo</label></div>' +
+      '<fieldset class="mg-jours"><legend class="fr-label">Jours affichés<span class="fr-hint-text">Les jours travaillés par l\'équipe. Par défaut, du lundi au vendredi.</span></legend>' +
+      [['Lundi', 1], ['Mardi', 2], ['Mercredi', 3], ['Jeudi', 4], ['Vendredi', 5], ['Samedi', 6], ['Dimanche', 0]].map(function (j) {
+        return '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-jour-' + j[1] + '" data-r-jour="' + j[1] + '"' + (joursTravail(b).indexOf(j[1]) >= 0 ? ' checked' : '') + '><label class="fr-label" for="rg-jour-' + j[1] + '">' + j[0] + '</label></div>';
+      }).join('') + '</fieldset>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-meteo" data-r="meteo" data-r-type="case"' + (b.meteo !== false ? ' checked' : '') + '><label class="fr-label" for="rg-meteo">Afficher la météo du jour<span class="fr-hint-text">Facultative : masquée pour un nouvel espace. Les données de la table Meteo sont gardées.</span></label></div></section>';
     return h + '</div>';
   }
@@ -1359,6 +1431,19 @@
     if (a === 'annuler-reglages') { brouillon = null; location.hash = ''; return; }
     if (a === 'completer-colonnes') { el.disabled = true; completerColonnes(); return; }
     if (el.hasAttribute('data-installer')) { el.disabled = true; installer(el.getAttribute('data-installer') === 'exemple'); return; }
+    if (el.hasAttribute('data-modifier-priorite')) {
+      var pm = (data.Priorites || []).filter(function (x) { return x.id === num(el.getAttribute('data-modifier-priorite')); })[0];
+      if (!pm) return;
+      etat.prioModif = pm.id; etat.alerte = null;
+      etat.brouillons.prioModif = { Type: pm.Type, Titre: pm.Titre, Detail: pm.Detail, Fin: pm.Fin ? new Date(pm.Fin * 1000).toISOString().slice(0, 10) : '' };
+      rendre(); document.getElementById('pm-titre').focus(); return;
+    }
+    if (a === 'annuler-priorite') { fermerPriorite(); rendre(); return; }
+    if (el.hasAttribute('data-filtre-sig')) {
+      var fs = el.getAttribute('data-filtre-sig'); etat.filtreSig = fs || null; etat.resolution = null; etat.alerte = null; rendre();
+      var ts = document.getElementById('mg-sig-titre'); if (ts) ts.focus({ preventScroll: false });
+      return;
+    }
     if (el.hasAttribute('data-priorite')) {
       executer([['UpdateRecord', 'Priorites', num(el.getAttribute('data-priorite')), { Fin: aujourdhui() - 86400 }]], 'Retirée de l\'écran (elle reste dans la table Priorites).');
       return;
@@ -1389,9 +1474,9 @@
     if (ra && brouillon) {
       var idx = num(el.getAttribute('data-r-index')), l = el.getAttribute('data-r-liste');
       if (ra === 'supprimer') chemin(brouillon, l).splice(idx, 1);
-      else if (ra === 'monter' && idx > 0) { var arr = chemin(brouillon, l); arr.splice(idx - 1, 0, arr.splice(idx, 1)[0]); }
+      else if (ra === 'monter' && idx > 0) { var arr = chemin(brouillon, l); arr.splice(idx - 1, 0, arr.splice(idx, 1)[0]); if (l === 'ecrans') ecranRegle = idx - 1; }
       else if (ra === 'ajouter-zone') { brouillon.ecrans[idx].zones = brouillon.ecrans[idx].zones || []; brouillon.ecrans[idx].zones.push({ type: 'texte', largeur: 6 }); }
-      else if (ra === 'ajouter-ecran') brouillon.ecrans.push({ titre: 'Nouvel écran', zones: [] });
+      else if (ra === 'ajouter-ecran') { brouillon.ecrans.push({ titre: 'Nouvel écran', zones: [] }); ecranRegle = brouillon.ecrans.length - 1; }
       else if (ra === 'auto') { brouillon.ecrans = JSON.parse(JSON.stringify(ecransAuto())); brouillon._ecransAuto = JSON.stringify(brouillon.ecrans); }
       rendreReglagesEnGardant();
     }
@@ -1403,6 +1488,7 @@
   ecoute.addEventListener('input', function (e) {
     var el = e.target;
     if (el.hasAttribute('data-sig')) { etat.brouillons.sig = etat.brouillons.sig || {}; etat.brouillons.sig[el.getAttribute('data-sig')] = el.value; }
+    if (el.hasAttribute('data-prio-modif')) { etat.brouillons.prioModif = etat.brouillons.prioModif || {}; etat.brouillons.prioModif[el.getAttribute('data-prio-modif')] = el.value; }
     if (el.hasAttribute('data-prio')) { etat.brouillons.prio = etat.brouillons.prio || {}; etat.brouillons.prio[el.getAttribute('data-prio')] = el.value; }
     if (el.hasAttribute('data-r') && brouillon && !el.hasAttribute('data-r-rendre') && el.type !== 'checkbox') {
       poser(brouillon, el.getAttribute('data-r'), el.getAttribute('data-r-type') === 'nombre' ? num(el.value) : el.value);
@@ -1410,10 +1496,21 @@
   });
   ecoute.addEventListener('change', function (e) {
     var el = e.target;
+    // Choisir l'écran à régler ne modifie aucun réglage.
+    if (el.id === 're-choix') { ecranRegle = num(el.value); if (configLab) configLab.rafraichir('ecrans'); var rc = document.getElementById('re-choix'); if (rc) rc.focus(); return; }
     if (el.hasAttribute('data-sig')) { etat.brouillons.sig = etat.brouillons.sig || {}; etat.brouillons.sig[el.getAttribute('data-sig')] = el.value; }
+    if (el.hasAttribute('data-prio-modif')) { etat.brouillons.prioModif = etat.brouillons.prioModif || {}; etat.brouillons.prioModif[el.getAttribute('data-prio-modif')] = el.value; }
     if (el.hasAttribute('data-prio')) { etat.brouillons.prio = etat.brouillons.prio || {}; etat.brouillons.prio[el.getAttribute('data-prio')] = el.value; }
     if (el.hasAttribute('data-action-table')) {
       executer([['UpdateRecord', el.getAttribute('data-action-table'), num(el.getAttribute('data-action-id')), { Etat: el.value }]], 'État de l\'action mis à jour.');
+      return;
+    }
+    // Jours travaillés : au moins un jour reste coché. L'ancien réglage « weekend » suit, pour les versions qui ne lisent que lui.
+    if (el.hasAttribute('data-r-jour') && brouillon) {
+      var jour = num(el.getAttribute('data-r-jour')), choisis = joursTravail(brouillon).filter(function (x) { return x !== jour; });
+      if (el.checked) choisis.push(jour);
+      if (!choisis.length) { el.checked = true; return; }
+      brouillon.joursTravail = choisis.sort(); brouillon.weekend = choisis.indexOf(0) >= 0 && choisis.indexOf(6) >= 0;
       return;
     }
     if (el.hasAttribute('data-r') && brouillon) {
@@ -1452,6 +1549,17 @@
       if (aColonne('Signalements', 'Nature') || DEMO) sig.Nature = b.Nature || NATURES[0];
       if (vue.equipe && (aColonne('Signalements', 'Equipe') || DEMO)) sig.Equipe = vue.equipe;
       executer([['AddRecord', 'Signalements', null, sig]], sig.Nature === NATURES[1] ? 'Demande d\'arbitrage enregistrée. Escaladez-la pour qu\'elle arrive au pilotage.' : 'Problème signalé.').then(function () { etat.brouillons.sig = {}; });
+      return;
+    }
+    if (type === 'priorite-modif') {
+      var m = etat.brouillons.prioModif || {};
+      if (!String(m.Titre || '').trim()) return;
+      var idp = num(f.getAttribute('data-id'));
+      executer([['UpdateRecord', 'Priorites', idp, { Titre: String(m.Titre).trim(), Detail: m.Detail || '', Type: m.Type || TYPES_PRIORITE[1], Fin: m.Fin ? saisieVersDate(m.Fin) : null }]], 'Modification enregistrée.').then(function () {
+        if (etat.alerte && etat.alerte.type === 'error') return;
+        etat.prioModif = null; etat.brouillons.prioModif = null; rendre();
+        var r = document.getElementById('pm-' + idp); if (r) r.focus({ preventScroll: true });
+      });
       return;
     }
     if (type === 'priorite') {
@@ -1500,14 +1608,8 @@
   // Thème et démarrage
   // ---------------------------------------------------------------------------
 
-  function appliquerTheme() {
-    var st = getComputedStyle(document.documentElement);
-    var m = (st.getPropertyValue('--grist-theme-page-bg') || '').trim().match(/^#([0-9a-f]{6})$/i), t = 'light';
-    if (m) { var n = parseInt(m[1], 16); t = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.5 ? 'dark' : 'light'; }
-    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
-    document.documentElement.setAttribute('data-fr-theme', t);
-  }
-  new MutationObserver(appliquerTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  // Commun à tous les widgets (commun/theme.js) ; le choix est dans le pied de page.
+  function appliquerTheme() { window.ThemeLab.appliquer(); }
   appliquerTheme();
 
   function erreur(err) {

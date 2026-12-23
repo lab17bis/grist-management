@@ -3,6 +3,27 @@
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
 
+## 2026-12-23
+
+- Les personnes qui ne sont pas propriétaires ne voient plus d'avertissement à tort (document à mettre à jour, colonnes manquantes, règles à installer) : Grist leur masque ces informations, le widget ne peut pas conclure.
+- Tableau plus large que l'écran : il défile aussi au clavier dans Safari.
+- Chaque écran a son adresse et son titre : le bouton Retour du navigateur fonctionne et une page se partage par son lien (hors de Grist ; dans Grist, l'adresse visible reste celle du document). Le mode affichage ne remplit pas l'historique.
+- Un champ obligatoire vide ou mal rempli est signalé sous le champ, et le curseur s'y place.
+- Clavier et lecteurs d'écran : à chaque changement d'écran, le titre reçoit le focus ; il est repris dans le titre de l'onglet du navigateur. Seuls les messages courts sont annoncés, pas la page entière.
+- Thème clair, sombre ou automatique : un seul choix dans le pied de page, commun à tous les widgets.
+- Priorités et points chauds : bouton « Modifier », gestes centrés à droite du bloc.
+- Pilotage : suivi des signalements par mois (ouverts, résolus, délai moyen) ; chaque nombre ouvre la liste à traiter.
+- Pied de page : liens obligatoires (mentions légales, données personnelles, cookies) et déclaration d'accessibilité à renseigner dans « En-tête et pied » ; la déclaration suit le modèle officiel et s'affiche depuis la mention du pied de page. L'onglet Publication signale ce qui manque pour une page publique.
+- Volets dépliants : présentation de l'accordéon du DSFR.
+- Écrans : navigation principale du DSFR, sur une seule ligne, y compris sur téléphone.
+- Éditeur : la barre et ses rubriques suivent le DSFR (navigation principale, puis onglets posés sur le panneau) ; « Enregistrer » est centré dans sa ligne ; sur un écran étroit, la navigation passe dessous et défile.
+- Météo : cinq jours affichés par défaut (dix auparavant ; un nombre déjà réglé est conservé), et le jour présent toujours visible.
+- Météo : les jours affichés se choisissent un par un dans les réglages (du lundi au vendredi par défaut). L'ancienne case « samedi et dimanche » est reprise.
+- Date de l'en-tête sans majuscules.
+- Réglages des écrans : un écran à la fois, choisi dans une liste ; boutons alignés sur le champ du titre.
+- Boutons des signalements et des priorités alignés à gauche avec le texte.
+- Champs d'une même rangée alignés, quelle que soit la longueur des libellés et des aides.
+
 ## 2026-12-22 (corrections issues de l'audit)
 - Correction : une météo dont le statut a été renommé dans Grist, avec un commentaire, n'arrête plus l'écran.
 - Tableaux larges : le défilement horizontal est possible au clavier.

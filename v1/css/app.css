@@ -14,10 +14,16 @@ body { background: var(--background-alt-grey); color: var(--text-default-grey); 
 .mg-deux > *, .mg-trois > * { margin: 0; min-width: 0; }
 
 /* Barre des écrans */
-.mg-barre { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: 1rem; }
-.mg-ecrans { flex: 1; }
-.mg-ecrans .fr-btns-group { margin: 0; }
-.mg-horloge { margin: 0; color: var(--text-mention-grey); font-variant-numeric: tabular-nums; text-transform: capitalize; }
+.mg-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-default-grey); }
+.mg-ecrans.mg-ecrans { flex: 1 1 24rem; min-width: 0; margin: 0; }
+.mg-ecrans.mg-ecrans::after { content: none; }
+.mg-barre > .fr-btn { margin: .5rem 0; }
+@media (max-width: 48em) {
+  .mg-barre { border-bottom: 0; row-gap: .5rem; }
+  .mg-ecrans.mg-ecrans { flex-basis: 100%; }
+  .mg-ecrans.mg-ecrans::after { content: ""; }
+}
+.mg-horloge { margin: 0; color: var(--text-mention-grey); font-variant-numeric: tabular-nums; }
 
 /* Grille des zones : 12 colonnes */
 .mg-grille { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1rem; }
@@ -44,7 +50,7 @@ body { background: var(--background-alt-grey); color: var(--text-default-grey); 
 .mg-grille > * { min-width: 0; }
 .mg-meteo { border-collapse: separate; border-spacing: 3px; width: 100%; }
 .mg-meteo th { font-size: .75rem; font-weight: 700; text-align: center; padding: .25rem; white-space: nowrap; }
-.mg-meteo th[scope=row] { text-align: left; font-size: .875rem; }
+.mg-meteo th[scope=row] { text-align: left; font-size: .875rem; position: sticky; left: 0; z-index: 1; background: var(--background-default-grey); }
 .mg-meteo__case { text-align: center; font-weight: 700; height: 2.25rem; min-width: 2.25rem; background: var(--mg-fond, var(--background-contrast-grey)); color: #fff; }
 .mg-meteo__case:not([class*=mg-statut]) { color: var(--text-mention-grey); }
 th.mg-meteo__auj { color: var(--text-title-blue-france); }
@@ -63,7 +69,10 @@ td.mg-meteo__auj { outline: 2px solid var(--border-plain-blue-france); outline-o
 .mg-gravite--warning { border-left-color: var(--border-plain-warning); }
 .mg-signalement__titre { font-weight: 700; margin-bottom: .25rem; }
 .mg-signalement__meta, .mg-signalement__info { font-size: .875rem; margin-bottom: .25rem; }
-.mg-signalement .fr-btns-group { margin: 0; }
+/* Boutons d'une carte : alignés à gauche avec le texte, écart régulier quand ils passent à la ligne. */
+.mg-signalement .fr-btns-group.mg-saisie { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 0; }
+.mg-signalement .mg-saisie.mg-saisie > li { flex: none; width: auto; }
+.mg-signalement .mg-saisie.mg-saisie > li .fr-btn { margin: 0; }
 
 /* Actions */
 .mg-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
@@ -121,6 +130,19 @@ td.mg-meteo__auj { outline: 2px solid var(--border-plain-blue-france); outline-o
 .mg-priorites { list-style: none; padding: 0; margin: 0; }
 .mg-priorite { border-left: 4px solid var(--border-plain-info); padding: .5rem .75rem; margin-bottom: .75rem; background: var(--background-alt-grey); }
 .mg-priorite--chaud { border-left-color: var(--border-plain-warning); }
+.mg-priorite { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+.mg-priorite__corps { flex: 1 1 18rem; min-width: 0; }
+.mg-priorite__corps > :last-child { margin-bottom: 0; }
+.mg-priorite > form { flex: 1 1 100%; }
+.mg-gestes { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+.mg-gestes > li { padding: 0; }
+.mg-gestes .fr-btn { margin: 0; }
+/* Suivi des signalements : chaque nombre ouvre sa liste. */
+.mg-nombre { font: inherit; font-weight: 700; color: var(--text-action-high-blue-france); text-decoration: underline; text-underline-offset: .25rem; padding: 0 .25rem; margin: 0 -.25rem; min-height: 1.5rem; }
+.mg-nombre[aria-current] { background: var(--background-action-low-blue-france); }
+.mg-bilan table { display: table; width: 100%; }
+.mg-bilan caption { font-size: 1rem; }
+.mg-sig-titre:focus { outline: none; }
 .mg-priorite__titre { font-weight: 700; margin: 0 0 .25rem; }
 .mg-priorite__detail { margin: 0 0 .25rem; font-size: .875rem; }
 .mg-repartition { list-style: none; padding: 0; margin: .5rem 0; }
@@ -128,3 +150,23 @@ td.mg-meteo__auj { outline: 2px solid var(--border-plain-blue-france); outline-o
 .mg-barre-pc { grid-column: 1 / -1; display: block; height: .5rem; background: var(--background-contrast-grey); border-radius: .25rem; overflow: hidden; }
 .mg-barre-pc > span { display: block; height: 100%; background: var(--mg-fond); }
 .mg-tension { font-size: 1.125rem; margin: 0 0 .25rem; }
+
+/* Champs d'une même rangée : libellés, cadres et messages d'erreur sur les mêmes lignes, quelle que soit la longueur
+   des aides. La classe est doublée pour passer devant les marges du DSFR. */
+.mg-deux.mg-deux > *, .mg-trois.mg-trois > * { margin-top: 0; margin-bottom: 1rem; }
+@supports (grid-template-rows: subgrid) {
+  .mg-deux, .mg-trois { row-gap: 0; align-items: stretch; }
+  .mg-deux > *, .mg-trois > * { grid-row: span 3; }
+  .mg-deux > .fr-input-group, .mg-deux > .fr-select-group, .mg-deux > .fr-upload-group, .mg-trois > .fr-input-group, .mg-trois > .fr-select-group, .mg-trois > .fr-upload-group { display: grid; grid-template-rows: subgrid; row-gap: 0; }
+  .mg-deux > .fr-input-group > .fr-label, .mg-deux > .fr-select-group > .fr-label, .mg-deux > .fr-upload-group > .fr-label, .mg-trois > .fr-input-group > .fr-label, .mg-trois > .fr-select-group > .fr-label, .mg-trois > .fr-upload-group > .fr-label { align-self: end; }
+}
+.mg-deux.mg-deux, .mg-trois.mg-trois { margin-bottom: 0; }
+/* Boutons d'un écran : centrés sur le champ du titre. */
+.mg-deux > .mg-reglage-outils { align-self: end; align-items: center; min-height: 2.5rem; margin-top: 0; }
+/* Jours travaillés, dans les réglages de la météo. */
+.mg-jours { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; border: 0; margin: 0 0 1.5rem; padding: 0; }
+.mg-jours.mg-jours .fr-checkbox-group { margin: 0; }
+.mg-jours legend { float: left; width: 100%; padding: 0; margin-bottom: .5rem; }
+.mg-choix-ecran { max-width: 28rem; }
+/* Boutons d'une zone : même écart au-dessus et en dessous, alignés à gauche avec les champs. */
+.mg-reglage-zone > .mg-reglage-outils { margin: 0 0 1rem; }
