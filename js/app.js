@@ -46,7 +46,7 @@
   var DEFAUTS = {
     rubriques: ['Santé et sécurité', 'Qualité de service', 'Délais', 'Moyens', 'Équipe'],
     escalade: ['Équipe', 'Encadrement', 'Direction'],
-    joursMeteo: 10, delaiSignalement: 5, rotation: 30,
+    joursMeteo: 5, joursTravail: [1, 2, 3, 4, 5], delaiSignalement: 5, rotation: 30,
     equipes: [], nomPilotage: 'Pilotage', semainesCharge: 6
   };
   var TYPES_ZONE = [
@@ -350,11 +350,16 @@
   // Données métier
   // ---------------------------------------------------------------------------
 
+  // Jours travaillés (0 = dimanche). L'ancienne case « samedi et dimanche » reste comprise tant que les jours n'ont pas été choisis.
+  function joursTravail(c) {
+    if (Array.isArray(c.joursTravail) && c.joursTravail.length) return c.joursTravail.map(num);
+    return c.weekend ? [0, 1, 2, 3, 4, 5, 6] : DEFAUTS.joursTravail;
+  }
   function joursAffiches() {
-    var res = [], d = aujourdhui(), n = Math.max(3, Math.min(31, num(C.joursMeteo) || 10)), garde = 0;
-    while (res.length < n && garde++ < 80) {
-      var j = new Date(d * 1000).getUTCDay();
-      if (C.weekend || (j !== 0 && j !== 6)) res.unshift(d);
+    var res = [], d = aujourdhui(), n = Math.max(3, Math.min(31, num(C.joursMeteo) || DEFAUTS.joursMeteo)), garde = 0, travail = joursTravail(C);
+    while (res.length < n && garde++ < 250) {
+      // Aujourd'hui reste affiché même un jour non travaillé, pour voir ce qui vient d'être saisi.
+      if (!res.length || travail.indexOf(new Date(d * 1000).getUTCDay()) >= 0) res.unshift(d);
       d -= 86400;
     }
     return res;
@@ -1151,9 +1156,12 @@
       '<section><h2 class="fr-h5">Météo et signalements</h2>' +
       '<div class="fr-input-group"><label class="fr-label" for="rg-rub">Rubriques<span class="fr-hint-text">Une par ligne. Par défaut : santé et sécurité, qualité de service, délais, moyens, équipe.</span></label><textarea class="fr-input" rows="5" id="rg-rub">' + esc((b.rubriques || DEFAUTS.rubriques).join('\n')) + '</textarea></div>' +
       '<div class="fr-input-group"><label class="fr-label" for="rg-esc">Niveaux d\'escalade<span class="fr-hint-text">Un par ligne, du plus proche au plus élevé.</span></label><textarea class="fr-input" rows="3" id="rg-esc">' + esc((b.escalade || DEFAUTS.escalade).join('\n')) + '</textarea></div>' +
-      '<div class="mg-trois">' + nombreR('joursMeteo', 'Jours affichés dans la météo', b.joursMeteo || DEFAUTS.joursMeteo) + nombreR('delaiSignalement', 'Délai de résolution d\'un signalement (jours)', b.delaiSignalement || DEFAUTS.delaiSignalement) +
+      '<div class="mg-trois">' + nombreR('joursMeteo', 'Nombre de jours affichés dans la météo', b.joursMeteo || DEFAUTS.joursMeteo) + nombreR('delaiSignalement', 'Délai de résolution d\'un signalement (jours)', b.delaiSignalement || DEFAUTS.delaiSignalement) +
       nombreR('rotation', 'Rotation des écrans en mode affichage (secondes)', b.rotation || DEFAUTS.rotation) + '</div>' +
-      '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-we" data-r="weekend" data-r-type="case"' + (b.weekend ? ' checked' : '') + '><label class="fr-label" for="rg-we">Afficher le samedi et le dimanche dans la météo</label></div>' +
+      '<fieldset class="mg-jours"><legend class="fr-label">Jours affichés<span class="fr-hint-text">Les jours travaillés par l\'équipe. Par défaut, du lundi au vendredi.</span></legend>' +
+      [['Lundi', 1], ['Mardi', 2], ['Mercredi', 3], ['Jeudi', 4], ['Vendredi', 5], ['Samedi', 6], ['Dimanche', 0]].map(function (j) {
+        return '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-jour-' + j[1] + '" data-r-jour="' + j[1] + '"' + (joursTravail(b).indexOf(j[1]) >= 0 ? ' checked' : '') + '><label class="fr-label" for="rg-jour-' + j[1] + '">' + j[0] + '</label></div>';
+      }).join('') + '</fieldset>' +
       '<div class="fr-checkbox-group fr-checkbox-group--sm"><input type="checkbox" id="rg-meteo" data-r="meteo" data-r-type="case"' + (b.meteo !== false ? ' checked' : '') + '><label class="fr-label" for="rg-meteo">Afficher la météo du jour<span class="fr-hint-text">Facultative : masquée pour un nouvel espace. Les données de la table Meteo sont gardées.</span></label></div></section>';
     return h + '</div>';
   }
@@ -1414,6 +1422,14 @@
     if (el.hasAttribute('data-prio')) { etat.brouillons.prio = etat.brouillons.prio || {}; etat.brouillons.prio[el.getAttribute('data-prio')] = el.value; }
     if (el.hasAttribute('data-action-table')) {
       executer([['UpdateRecord', el.getAttribute('data-action-table'), num(el.getAttribute('data-action-id')), { Etat: el.value }]], 'État de l\'action mis à jour.');
+      return;
+    }
+    // Jours travaillés : au moins un jour reste coché. L'ancien réglage « weekend » suit, pour les versions qui ne lisent que lui.
+    if (el.hasAttribute('data-r-jour') && brouillon) {
+      var jour = num(el.getAttribute('data-r-jour')), choisis = joursTravail(brouillon).filter(function (x) { return x !== jour; });
+      if (el.checked) choisis.push(jour);
+      if (!choisis.length) { el.checked = true; return; }
+      brouillon.joursTravail = choisis.sort(); brouillon.weekend = choisis.indexOf(0) >= 0 && choisis.indexOf(6) >= 0;
       return;
     }
     if (el.hasAttribute('data-r') && brouillon) {

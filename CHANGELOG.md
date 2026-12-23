@@ -3,6 +3,12 @@
 Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans retirer ce qui existe.
 
 
+## En essai (adresse sans numéro, pas encore dans v1)
+- Météo : cinq jours affichés par défaut (dix auparavant ; un nombre déjà réglé est conservé), et le jour présent toujours visible.
+- Météo : les jours affichés se choisissent un par un dans les réglages (du lundi au vendredi par défaut). L'ancienne case « samedi et dimanche » est reprise.
+- Date de l'en-tête sans majuscules.
+- Champs d'une même rangée alignés, quelle que soit la longueur des libellés et des aides.
+
 ## 2026-12-22 (corrections issues de l'audit)
 - Correction : une météo dont le statut a été renommé dans Grist, avec un commentaire, n'arrête plus l'écran.
 - Tableaux larges : le défilement horizontal est possible au clavier.

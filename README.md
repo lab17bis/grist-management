@@ -69,7 +69,7 @@ L'onglet *Réglages* contient :
 | Rubrique | Ce qu'on y règle |
 | --- | --- |
 | Écrans | Les écrans et leurs zones (type, largeur, titre, options : instance de réunion, source des actions, tableau de bord affiché, message). Chaque niveau a ses propres écrans, réglés depuis une vue de ce niveau |
-| Météo et signalements | Rubriques (par défaut : santé et sécurité, qualité de service, délais, moyens, équipe), niveaux d'escalade, nombre de jours affichés, délai de résolution, durée de rotation, week-ends, météo affichée ou non |
+| Météo et signalements | Rubriques (par défaut : santé et sécurité, qualité de service, délais, moyens, équipe), niveaux d'escalade, nombre de jours affichés, délai de résolution, durée de rotation, jours travaillés (du lundi au vendredi par défaut), météo affichée ou non |
 | Deux niveaux | Liste des équipes (choix de la colonne `Equipe`), niveau et équipe de cette vue, charge vécue activée ou non, nombre de semaines de la tendance, nom de l'équipe des managers. Boutons pour ajouter les tables des deux niveaux à un document existant, créer la table `Affectations` et y reprendre les équipes déjà saisies dans `Personnes` (version précédente) |
 | En-tête et pied de page | Comme pour les autres outils de la famille |
 
