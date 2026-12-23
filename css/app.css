@@ -63,7 +63,10 @@ td.mg-meteo__auj { outline: 2px solid var(--border-plain-blue-france); outline-o
 .mg-gravite--warning { border-left-color: var(--border-plain-warning); }
 .mg-signalement__titre { font-weight: 700; margin-bottom: .25rem; }
 .mg-signalement__meta, .mg-signalement__info { font-size: .875rem; margin-bottom: .25rem; }
-.mg-signalement .fr-btns-group { margin: 0; }
+/* Boutons d'une carte : alignés à gauche avec le texte, écart régulier quand ils passent à la ligne. */
+.mg-signalement .fr-btns-group.mg-saisie, .mg-priorite .fr-btns-group.mg-saisie { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 0; }
+.mg-signalement .mg-saisie.mg-saisie > li, .mg-priorite .mg-saisie.mg-saisie > li { flex: none; width: auto; }
+.mg-signalement .mg-saisie.mg-saisie > li .fr-btn, .mg-priorite .mg-saisie.mg-saisie > li .fr-btn { margin: 0; }
 
 /* Actions */
 .mg-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
