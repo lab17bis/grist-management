@@ -514,18 +514,58 @@
     return h;
   }
 
+  function fermerPriorite() { etat.prioModif = null; etat.brouillons.prioModif = null; }
+
+  // Suivi des signalements au niveau Pilotage : combien, à quelle vitesse, et l'accès à la liste derrière chaque nombre.
+  // Pas de jauge ni d'objectif : seulement ce qui s'est passé. Aucun nom d'agent.
+  function moisDe(sec) { var d = new Date(sec * 1000); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+  function nomMois(m) { var t = new Date(+m.slice(0, 4), +m.slice(5) - 1, 15).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); }
+  function delaiMoyen(l) {
+    var x = l.filter(function (s) { return s.Signale_le && s.Resolu_le; });
+    return x.length ? Math.round(x.reduce(function (t, s) { return t + Math.max(0, s.Resolu_le - s.Signale_le) / 86400; }, 0) / x.length) : null;
+  }
+  function jours(n) { return n === null ? '–' : n < 1 ? 'moins d\'un jour' : n + ' jour' + (n > 1 ? 's' : ''); }
+  function filtrerSignalements(f) {
+    var tous = (data.Signalements || []).filter(dansEquipe), delai = num(C.delaiSignalement);
+    if (f === 'delai') return signalementsOuverts().filter(function (s) { return delai && ageSignalement(s) > delai; });
+    if (/^ouverts:/.test(f)) return tous.filter(function (s) { return s.Signale_le && moisDe(s.Signale_le) === f.slice(8); });
+    if (/^resolus:/.test(f)) return tous.filter(function (s) { return s.Statut === 'Résolu' && s.Resolu_le && moisDe(s.Resolu_le) === f.slice(8); });
+    return escalades();
+  }
+  function bilanSignalements() {
+    var tous = (data.Signalements || []).filter(dansEquipe);
+    if (!tous.some(function (s) { return s.Signale_le; })) return '';
+    var n = new Date(), mois = [];
+    for (var k = 3; k >= 0; k--) mois.push(moisDe(new Date(n.getFullYear(), n.getMonth() - k, 15).getTime() / 1000));
+    mois = mois.filter(function (m, i) { return i === 3 || filtrerSignalements('ouverts:' + m).length || filtrerSignalements('resolus:' + m).length; });
+    function nombre(f, v, quoi) { return v ? '<button type="button" class="mg-nombre" data-filtre-sig="' + f + '"' + (etat.filtreSig === f ? ' aria-current="true"' : '') + '>' + v + '<span class="fr-sr-only"> ' + esc(quoi) + ', voir la liste</span></button>' : '0'; }
+    var att = escalades().length, hors = filtrerSignalements('delai').length;
+    var recents = tous.filter(function (s) { return s.Statut === 'Résolu' && s.Resolu_le && s.Resolu_le > Date.now() / 1000 - 30 * 86400; }), dm = delaiMoyen(recents);
+    return '<ul class="mg-chiffres fr-mb-2w"><li class="mg-chiffre"><span class="mg-chiffre__n">' + att + '</span><span class="mg-chiffre__lib">à traiter</span></li>' +
+      '<li class="mg-chiffre' + (hors ? ' mg-statut--rouge' : '') + '"><span class="mg-chiffre__n">' + nombre('delai', hors, 'hors délai') + '</span><span class="mg-chiffre__lib">hors délai, toutes équipes</span></li>' +
+      '<li class="mg-chiffre"><span class="mg-chiffre__n">' + (dm === null ? '–' : dm + ' j') + '</span><span class="mg-chiffre__lib">pour résoudre, sur 30 jours</span></li></ul>' +
+      '<div class="fr-table fr-table--sm mg-bilan"><div class="fr-table__wrapper"><div class="fr-table__container"><div class="fr-table__content"><table><caption>Signalements par mois</caption><thead><tr><th scope="col">Mois</th><th scope="col">Ouverts</th><th scope="col">Résolus</th><th scope="col">Délai moyen</th></tr></thead><tbody>' +
+      mois.map(function (m) {
+        var o = filtrerSignalements('ouverts:' + m), re = filtrerSignalements('resolus:' + m);
+        return '<tr><th scope="row">' + esc(nomMois(m)) + '</th><td>' + nombre('ouverts:' + m, o.length, 'signalements ouverts en ' + nomMois(m)) + '</td><td>' + nombre('resolus:' + m, re.length, 'signalements résolus en ' + nomMois(m)) + '</td><td>' + jours(delaiMoyen(re)) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div></div></div>' +
+      '<h3 class="fr-h6 mg-sig-titre" id="mg-sig-titre" tabindex="-1">' + (etat.filtreSig ? esc(etat.filtreSig === 'delai' ? 'Hors délai' : (/^ouverts/.test(etat.filtreSig) ? 'Ouverts : ' : 'Résolus : ') + nomMois(etat.filtreSig.slice(8)).toLowerCase()) : 'À traiter') + '</h3>' +
+      (etat.filtreSig ? '<p><button type="button" class="fr-tag fr-tag--sm fr-tag--dismiss" data-filtre-sig="">Revenir à la liste à traiter</button></p>' : '');
+  }
+
   function zoneSignalements(z, auPilotage) {
-    var ouv = auPilotage ? escalades() : signalementsOuverts(), delai = num(C.delaiSignalement);
-    var h = '';
+    var ouv = auPilotage ? (etat.filtreSig ? filtrerSignalements(etat.filtreSig) : escalades()) : signalementsOuverts(), delai = num(C.delaiSignalement);
+    var h = auPilotage ? bilanSignalements() : '';
     if (!ouv.length) h += '<p class="mg-vide">' + (auPilotage ? 'Aucun signalement escaladé ni demande d\'arbitrage en attente.' : 'Aucun signalement ouvert.') + '</p>';
     else h += '<ul class="mg-signalements">' + ouv.slice(0, 12).map(function (s) {
-      var age = ageSignalement(s), horsDelai = delai && age > delai;
+      var fini = s.Statut === 'Résolu', age = ageSignalement(s), horsDelai = !fini && delai && age > delai;
       var niv = C.escalade.indexOf(s.Escalade);
-      h = '<li class="mg-signalement mg-gravite--' + (COULEUR_GRAVITE[s.Gravite] || 'info') + '"><p class="mg-signalement__titre">' + esc(s.Titre) + '</p>' +
+      var h = '<li class="mg-signalement mg-gravite--' + (COULEUR_GRAVITE[s.Gravite] || 'info') + '"><p class="mg-signalement__titre">' + esc(s.Titre) + '</p>' +
         '<p class="mg-signalement__meta">' + (s.Nature === NATURES[1] ? badge('Arbitrage', 'purple-glycine') + ' ' : '') + (pilotage() && s.Equipe ? badge(s.Equipe, 'blue-ecume') + ' ' : '') + badge(s.Gravite, COULEUR_GRAVITE[s.Gravite]) + ' ' + badge(s.Statut, s.Statut === 'En cours' ? 'info' : '') + ' ' + (s.Rubrique ? badge(s.Rubrique) : '') +
         (niv > 0 ? ' ' + badge('Escaladé : ' + s.Escalade, 'new') : '') + '</p>' +
-        '<p class="mg-signalement__info">Ouvert depuis ' + age + ' jour' + (age > 1 ? 's' : '') + (horsDelai ? ' · <strong class="mg-texte-erreur">délai de ' + delai + ' jours dépassé</strong>' : '') +
+        '<p class="mg-signalement__info">' + (fini ? (s.Resolu_le ? 'Résolu en ' + jours(delaiMoyen([s])) : 'Résolu') + (s.Resolution ? ' : ' + esc(s.Resolution) : '') : 'Ouvert depuis ' + age + ' jour' + (age > 1 ? 's' : '')) + (horsDelai ? ' · <strong class="mg-texte-erreur">délai de ' + delai + ' jours dépassé</strong>' : '') +
         (s.Responsable ? ' · suivi par ' + esc(s.Responsable) : '') + '</p>';
+      if (fini) return h + '</li>';
       if (etat.resolution === s.id) {
         h += '<form data-form="resoudre" data-id="' + s.id + '" class="mg-saisie">' +
           '<div class="fr-input-group"><label class="fr-label" for="res-' + s.id + '">' + (s.Nature === NATURES[1] ? 'Quel arbitrage a été rendu ?' : 'Comment le problème a-t-il été résolu ?') + '</label><input class="fr-input" id="res-' + s.id + '" required></div>' +
@@ -552,25 +592,32 @@
     return h;
   }
 
+  // Champs d'une priorité : le même formulaire sert à publier et à modifier.
+  function champsPriorite(p, attr, b) {
+    return '<div class="mg-deux"><div class="fr-select-group"><label class="fr-label" for="' + p + '-type">Type</label><select class="fr-select" id="' + p + '-type" ' + attr + '="Type">' +
+      TYPES_PRIORITE.map(function (t) { return '<option' + ((b.Type || TYPES_PRIORITE[1]) === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fr-input-group"><label class="fr-label" for="' + p + '-fin">Jusqu\'au (facultatif)</label><input class="fr-input" type="date" id="' + p + '-fin" ' + attr + '="Fin" value="' + esc(b.Fin || '') + '"></div></div>' +
+      '<div class="fr-input-group"><label class="fr-label" for="' + p + '-titre">Intitulé</label><input class="fr-input" id="' + p + '-titre" ' + attr + '="Titre" value="' + esc(b.Titre || '') + '" required></div>' +
+      '<div class="fr-input-group"><label class="fr-label" for="' + p + '-detail">Précisions (facultatif)</label><textarea class="fr-input" id="' + p + '-detail" rows="2" ' + attr + '="Detail">' + esc(b.Detail || '') + '</textarea></div>';
+  }
   function zonePriorites() {
     var l = prioritesActives(), b = etat.brouillons.prio || {};
     var h = !l.length ? '<p class="mg-vide">Aucune priorité ni point chaud publiés' + (vue.equipe ? ' pour l\'équipe ' + esc(vue.equipe) : '') + '.</p>' :
       '<ul class="mg-priorites">' + l.map(function (p) {
-        var chaud = p.Type === TYPES_PRIORITE[0];
-        return '<li class="mg-priorite' + (chaud ? ' mg-priorite--chaud' : '') + '"><p class="mg-priorite__titre">' + badge(p.Type || TYPES_PRIORITE[1], chaud ? 'warning' : 'info') + ' ' + esc(p.Titre) + '</p>' +
+        var chaud = p.Type === TYPES_PRIORITE[0], classe = '<li class="mg-priorite' + (chaud ? ' mg-priorite--chaud' : '');
+        if (etat.prioModif === p.id && peutPublier(p.Equipe)) {
+          return classe + '"><form data-form="priorite-modif" data-id="' + p.id + '" class="mg-saisie">' + champsPriorite('pm', 'data-prio-modif', etat.brouillons.prioModif || {}) +
+            '<ul class="mg-gestes"><li><button type="submit" class="fr-btn fr-btn--sm">Enregistrer</button></li><li><button type="button" class="fr-btn fr-btn--sm fr-btn--secondary" data-action="annuler-priorite">Annuler</button></li></ul></form></li>';
+        }
+        var nom = '<span class="fr-sr-only"> : ' + esc(p.Titre) + '</span>';
+        return classe + '"><div class="mg-priorite__corps"><p class="mg-priorite__titre">' + badge(p.Type || TYPES_PRIORITE[1], chaud ? 'warning' : 'info') + ' ' + esc(p.Titre) + '</p>' +
           (p.Detail ? '<p class="mg-priorite__detail">' + esc(p.Detail) + '</p>' : '') +
-          '<p class="mg-action__meta">' + (p.Fin ? 'Jusqu\'au ' + esc(dateTexte(p.Fin)) : 'Sans date de fin') + (p.Publie_par ? ' · publié par ' + esc(p.Publie_par) : '') + (pilotage() && p.Equipe ? ' · ' + esc(p.Equipe) : '') + '</p>' +
-          (peutPublier(p.Equipe) ? '<ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm mg-saisie"><li><button type="button" class="fr-btn fr-btn--tertiary" data-priorite="' + p.id + '">Retirer</button></li></ul>' : '') + '</li>';
+          '<p class="mg-action__meta">' + (p.Fin ? 'Jusqu\'au ' + esc(dateTexte(p.Fin)) : 'Sans date de fin') + (p.Publie_par ? ' · publié par ' + esc(p.Publie_par) : '') + (pilotage() && p.Equipe ? ' · ' + esc(p.Equipe) : '') + '</p></div>' +
+          (peutPublier(p.Equipe) ? '<ul class="mg-gestes mg-saisie"><li><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" id="pm-' + p.id + '" data-modifier-priorite="' + p.id + '">Modifier' + nom + '</button></li><li><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-priorite="' + p.id + '">Retirer' + nom + '</button></li></ul>' : '') + '</li>';
       }).join('') + '</ul>';
     if (!peutPublier(vue.equipe)) return h + RESERVE_MANAGER;
-    h += '<details class="mg-saisie fr-mt-2w"><summary>Publier une priorité ou un point chaud</summary><form data-form="priorite" class="fr-mt-2w">' +
-      '<div class="mg-deux"><div class="fr-select-group"><label class="fr-label" for="pr-type">Type</label><select class="fr-select" id="pr-type" data-prio="Type">' +
-      TYPES_PRIORITE.map(function (t) { return '<option' + ((b.Type || TYPES_PRIORITE[1]) === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
-      '<div class="fr-input-group"><label class="fr-label" for="pr-fin">Jusqu\'au (facultatif)</label><input class="fr-input" type="date" id="pr-fin" data-prio="Fin" value="' + esc(b.Fin || '') + '"></div></div>' +
-      '<div class="fr-input-group"><label class="fr-label" for="pr-titre">Intitulé</label><input class="fr-input" id="pr-titre" data-prio="Titre" value="' + esc(b.Titre || '') + '" required></div>' +
-      '<div class="fr-input-group"><label class="fr-label" for="pr-detail">Précisions (facultatif)</label><textarea class="fr-input" id="pr-detail" rows="2" data-prio="Detail">' + esc(b.Detail || '') + '</textarea></div>' +
+    return h + '<details class="mg-saisie fr-mt-2w"><summary>Publier une priorité ou un point chaud</summary><form data-form="priorite" class="fr-mt-2w">' + champsPriorite('pr', 'data-prio', b) +
       '<button type="submit" class="fr-btn">Publier</button></form></details>';
-    return h;
   }
 
   // Répartition des réponses d'une semaine ; les réponses ne sont jamais montrées avec leur auteur, sauf choix de l'agent.
@@ -1373,6 +1420,19 @@
     if (a === 'annuler-reglages') { brouillon = null; location.hash = ''; return; }
     if (a === 'completer-colonnes') { el.disabled = true; completerColonnes(); return; }
     if (el.hasAttribute('data-installer')) { el.disabled = true; installer(el.getAttribute('data-installer') === 'exemple'); return; }
+    if (el.hasAttribute('data-modifier-priorite')) {
+      var pm = (data.Priorites || []).filter(function (x) { return x.id === num(el.getAttribute('data-modifier-priorite')); })[0];
+      if (!pm) return;
+      etat.prioModif = pm.id; etat.alerte = null;
+      etat.brouillons.prioModif = { Type: pm.Type, Titre: pm.Titre, Detail: pm.Detail, Fin: pm.Fin ? new Date(pm.Fin * 1000).toISOString().slice(0, 10) : '' };
+      rendre(); document.getElementById('pm-titre').focus(); return;
+    }
+    if (a === 'annuler-priorite') { fermerPriorite(); rendre(); return; }
+    if (el.hasAttribute('data-filtre-sig')) {
+      var fs = el.getAttribute('data-filtre-sig'); etat.filtreSig = fs || null; etat.resolution = null; etat.alerte = null; rendre();
+      var ts = document.getElementById('mg-sig-titre'); if (ts) ts.focus({ preventScroll: false });
+      return;
+    }
     if (el.hasAttribute('data-priorite')) {
       executer([['UpdateRecord', 'Priorites', num(el.getAttribute('data-priorite')), { Fin: aujourdhui() - 86400 }]], 'Retirée de l\'écran (elle reste dans la table Priorites).');
       return;
@@ -1417,6 +1477,7 @@
   ecoute.addEventListener('input', function (e) {
     var el = e.target;
     if (el.hasAttribute('data-sig')) { etat.brouillons.sig = etat.brouillons.sig || {}; etat.brouillons.sig[el.getAttribute('data-sig')] = el.value; }
+    if (el.hasAttribute('data-prio-modif')) { etat.brouillons.prioModif = etat.brouillons.prioModif || {}; etat.brouillons.prioModif[el.getAttribute('data-prio-modif')] = el.value; }
     if (el.hasAttribute('data-prio')) { etat.brouillons.prio = etat.brouillons.prio || {}; etat.brouillons.prio[el.getAttribute('data-prio')] = el.value; }
     if (el.hasAttribute('data-r') && brouillon && !el.hasAttribute('data-r-rendre') && el.type !== 'checkbox') {
       poser(brouillon, el.getAttribute('data-r'), el.getAttribute('data-r-type') === 'nombre' ? num(el.value) : el.value);
@@ -1427,6 +1488,7 @@
     // Choisir l'écran à régler ne modifie aucun réglage.
     if (el.id === 're-choix') { ecranRegle = num(el.value); if (configLab) configLab.rafraichir('ecrans'); var rc = document.getElementById('re-choix'); if (rc) rc.focus(); return; }
     if (el.hasAttribute('data-sig')) { etat.brouillons.sig = etat.brouillons.sig || {}; etat.brouillons.sig[el.getAttribute('data-sig')] = el.value; }
+    if (el.hasAttribute('data-prio-modif')) { etat.brouillons.prioModif = etat.brouillons.prioModif || {}; etat.brouillons.prioModif[el.getAttribute('data-prio-modif')] = el.value; }
     if (el.hasAttribute('data-prio')) { etat.brouillons.prio = etat.brouillons.prio || {}; etat.brouillons.prio[el.getAttribute('data-prio')] = el.value; }
     if (el.hasAttribute('data-action-table')) {
       executer([['UpdateRecord', el.getAttribute('data-action-table'), num(el.getAttribute('data-action-id')), { Etat: el.value }]], 'État de l\'action mis à jour.');
@@ -1476,6 +1538,17 @@
       if (aColonne('Signalements', 'Nature') || DEMO) sig.Nature = b.Nature || NATURES[0];
       if (vue.equipe && (aColonne('Signalements', 'Equipe') || DEMO)) sig.Equipe = vue.equipe;
       executer([['AddRecord', 'Signalements', null, sig]], sig.Nature === NATURES[1] ? 'Demande d\'arbitrage enregistrée. Escaladez-la pour qu\'elle arrive au pilotage.' : 'Problème signalé.').then(function () { etat.brouillons.sig = {}; });
+      return;
+    }
+    if (type === 'priorite-modif') {
+      var m = etat.brouillons.prioModif || {};
+      if (!String(m.Titre || '').trim()) return;
+      var idp = num(f.getAttribute('data-id'));
+      executer([['UpdateRecord', 'Priorites', idp, { Titre: String(m.Titre).trim(), Detail: m.Detail || '', Type: m.Type || TYPES_PRIORITE[1], Fin: m.Fin ? saisieVersDate(m.Fin) : null }]], 'Modification enregistrée.').then(function () {
+        if (etat.alerte && etat.alerte.type === 'error') return;
+        etat.prioModif = null; etat.brouillons.prioModif = null; rendre();
+        var r = document.getElementById('pm-' + idp); if (r) r.focus({ preventScroll: true });
+      });
       return;
     }
     if (type === 'priorite') {

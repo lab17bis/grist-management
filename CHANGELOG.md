@@ -5,6 +5,10 @@ Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans ret
 
 ## En essai (adresse sans numéro, pas encore dans v1)
 
+- Priorités et points chauds : bouton « Modifier », gestes centrés à droite du bloc.
+- Pilotage : suivi des signalements par mois (ouverts, résolus, délai moyen) ; chaque nombre ouvre la liste à traiter.
+- Pied de page : liens obligatoires (mentions légales, données personnelles, cookies) et déclaration d'accessibilité à renseigner dans « En-tête et pied » ; la déclaration suit le modèle officiel et s'affiche depuis la mention du pied de page. L'onglet Publication signale ce qui manque pour une page publique.
+- Volets dépliants : présentation de l'accordéon du DSFR.
 - Écrans : navigation principale du DSFR, sur une seule ligne, y compris sur téléphone.
 - Éditeur : la barre et ses rubriques suivent le DSFR (navigation principale, puis onglets posés sur le panneau) ; « Enregistrer » est centré dans sa ligne ; sur un écran étroit, la navigation passe dessous et défile.
 - Météo : cinq jours affichés par défaut (dix auparavant ; un nombre déjà réglé est conservé), et le jour présent toujours visible.

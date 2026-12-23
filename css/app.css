@@ -70,9 +70,9 @@ td.mg-meteo__auj { outline: 2px solid var(--border-plain-blue-france); outline-o
 .mg-signalement__titre { font-weight: 700; margin-bottom: .25rem; }
 .mg-signalement__meta, .mg-signalement__info { font-size: .875rem; margin-bottom: .25rem; }
 /* Boutons d'une carte : alignés à gauche avec le texte, écart régulier quand ils passent à la ligne. */
-.mg-signalement .fr-btns-group.mg-saisie, .mg-priorite .fr-btns-group.mg-saisie { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 0; }
-.mg-signalement .mg-saisie.mg-saisie > li, .mg-priorite .mg-saisie.mg-saisie > li { flex: none; width: auto; }
-.mg-signalement .mg-saisie.mg-saisie > li .fr-btn, .mg-priorite .mg-saisie.mg-saisie > li .fr-btn { margin: 0; }
+.mg-signalement .fr-btns-group.mg-saisie { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0 0; }
+.mg-signalement .mg-saisie.mg-saisie > li { flex: none; width: auto; }
+.mg-signalement .mg-saisie.mg-saisie > li .fr-btn { margin: 0; }
 
 /* Actions */
 .mg-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
@@ -130,6 +130,19 @@ td.mg-meteo__auj { outline: 2px solid var(--border-plain-blue-france); outline-o
 .mg-priorites { list-style: none; padding: 0; margin: 0; }
 .mg-priorite { border-left: 4px solid var(--border-plain-info); padding: .5rem .75rem; margin-bottom: .75rem; background: var(--background-alt-grey); }
 .mg-priorite--chaud { border-left-color: var(--border-plain-warning); }
+.mg-priorite { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; }
+.mg-priorite__corps { flex: 1 1 18rem; min-width: 0; }
+.mg-priorite__corps > :last-child { margin-bottom: 0; }
+.mg-priorite > form { flex: 1 1 100%; }
+.mg-gestes { display: flex; flex-wrap: wrap; gap: .5rem; list-style: none; margin: 0; padding: 0; }
+.mg-gestes > li { padding: 0; }
+.mg-gestes .fr-btn { margin: 0; }
+/* Suivi des signalements : chaque nombre ouvre sa liste. */
+.mg-nombre { font: inherit; font-weight: 700; color: var(--text-action-high-blue-france); text-decoration: underline; text-underline-offset: .25rem; padding: 0 .25rem; margin: 0 -.25rem; min-height: 1.5rem; }
+.mg-nombre[aria-current] { background: var(--background-action-low-blue-france); }
+.mg-bilan table { display: table; width: 100%; }
+.mg-bilan caption { font-size: 1rem; }
+.mg-sig-titre:focus { outline: none; }
 .mg-priorite__titre { font-weight: 700; margin: 0 0 .25rem; }
 .mg-priorite__detail { margin: 0 0 .25rem; font-size: .875rem; }
 .mg-repartition { list-style: none; padding: 0; margin: .5rem 0; }
