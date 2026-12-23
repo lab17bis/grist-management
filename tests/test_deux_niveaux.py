@@ -12,7 +12,9 @@ def verifier(nom, cond):
     print(('OK   ' if cond else 'ÉCHEC ') + nom); ok += bool(cond); ko += (not cond)
 MOCK = open(os.environ.get('MOCK', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grist-mock.js'))).read()
 HOTE = '<!DOCTYPE html><html><body style="margin:0"><iframe id="w" style="width:100%;height:100vh;border:0"></iframe><script>window.charger=function(u){document.getElementById("w").src=u;};</script></body></html>'
-ACL_VIDE = {'res': [{'id': 1, 'tableId': '*', 'colIds': '*'}], 'regles': []}
+# Un document Grist contient toujours sa règle par défaut : une liste vide signifie « règles illisibles ».
+ACL_VIDE = {'res': [{'id': 1, 'tableId': '*', 'colIds': '*'}],
+            'regles': [{'id': 1, 'resource': 1, 'aclFormula': '', 'permissionsText': '', 'rulePos': 1, 'memo': '', 'userAttributes': ''}]}
 def ouvrir(b, mock):
     pg = b.new_page(viewport={'width': 1280, 'height': 900}); err = []
     pg.on('pageerror', lambda e: err.append(str(e)))

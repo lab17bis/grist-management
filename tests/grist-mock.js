@@ -41,6 +41,23 @@
     doc[t].lignes.push(l);
     return id;
   }
+  // Règles d'accès simulées (M.acl = { res, regles }) : identifiants négatifs résolus dans un même lot, comme dans Grist.
+  function enTable(l) { var o = { id: l.map(function (x) { return x.id; }) }; l.forEach(function (x) { Object.keys(x).forEach(function (k) { o[k] = l.map(function (y) { return y[k] === undefined ? '' : y[k]; }); }); }); return copie(o); }
+  function actionACL(a, prov) {
+    var liste = a[1] === '_grist_ACLResources' ? M.acl.res : M.acl.regles;
+    function un(id, ch) {
+      var n = liste.reduce(function (m, l) { return Math.max(m, l.id); }, 0) + 1, l = Object.assign({ id: n }, ch);
+      if (id < 0) prov[id] = n;
+      if (l.resource < 0) l.resource = prov[l.resource];
+      liste.push(l); return n;
+    }
+    if (a[0] === 'AddRecord') return un(a[2], a[3]);
+    if (a[0] === 'BulkAddRecord') return a[2].map(function (id, i) { var ch = {}; Object.keys(a[3]).forEach(function (k) { ch[k] = a[3][k][i]; }); return un(id, ch); });
+    if (a[0] === 'UpdateRecord') { Object.assign(liste.filter(function (l) { return l.id === a[2]; })[0], a[3]); return null; }
+    var ids = [].concat(a[2]);
+    if (a[0] === 'RemoveRecord' || a[0] === 'BulkRemoveRecord') { for (var i = liste.length - 1; i >= 0; i--) if (ids.indexOf(liste[i].id) >= 0) liste.splice(i, 1); return null; }
+    throw new Error('action non simulée sur les règles : ' + a[0]);
+  }
   var abonnes = { records: [], record: [], options: [] };
   function notifier() {
     var t = M.table; if (!t || !doc[t]) return;
@@ -50,17 +67,23 @@
   var docApi = {
     fetchTable: function (t) {
       if (t === '_grist_Tables' || t === '_grist_Tables_column') return Promise.resolve(meta()[t]);
+      if (M.acl && t === '_grist_ACLResources') return Promise.resolve(enTable(M.acl.res));
+      if (M.acl && t === '_grist_ACLRules') return Promise.resolve(enTable(M.acl.regles));
       if (!doc[t]) return Promise.reject(new Error('Table not found "' + t + '"'));
       return Promise.resolve(colonnes(t));
     },
     getDocName: function () { return Promise.resolve('doc-test'); },
     getAccessToken: function () { return Promise.resolve({ token: 'jeton', baseUrl: 'https://grist.test/api/docs/doc-test', ttlMsecs: 300000 }); },
     applyUserActions: function (actions) {
-      var ret = [];
+      // M.refus = { table: [memos] } : écriture refusée par une règle d'accès, avec son message, comme le fait Grist.
+      var non = actions.filter(function (a) { return M.refus && M.refus[a[1]]; })[0];
+      if (non) return Promise.reject(Object.assign(new Error('Blocked by access rules'), { details: { memos: M.refus[non[1]] } }));
+      var ret = [], prov = {};
       try {
         actions.forEach(function (a) {
           M.journal.push(a[0] + ' ' + a[1]);
           var t = a[1];
+          if (M.acl && /^_grist_ACL/.test(t)) { ret.push(actionACL(a, prov)); return; }
           switch (a[0]) {
             case 'AddTable':
               if (doc[t]) throw new Error('table existe : ' + t);
@@ -90,6 +113,8 @@
     onRecord: function (f) { abonnes.record.push(f); },
     onOptions: function (f) { abonnes.options.push(f); },
     setOptions: function (o) { M.options = copie(o); return Promise.resolve(); },
+    getOption: function (k) { return Promise.resolve(M.options ? M.options[k] : undefined); },
+    setOption: function (k, v) { M.options = M.options || {}; if (v === null || v === undefined) delete M.options[k]; else M.options[k] = copie(v); return Promise.resolve(); },
     setCursorPos: function (p) { M.curseur = p; return Promise.resolve(); },
     mapColumnNames: function (recs) {
       var m = M.mapping; if (!m) return null;

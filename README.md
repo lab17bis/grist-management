@@ -6,7 +6,7 @@ Cet outil **assemble** les autres outils de la famille au lieu de les refaire. I
 
 Tout se règle dans Grist, sans toucher au code. Le dépôt ne contient que le code : aucune donnée réelle.
 
-Démonstration avec des données fictives (rien n'est enregistré) : <https://lab17bis.github.io/grist-management/v1/>
+Démonstration avec des données fictives (rien n'est enregistré) : <https://lab17bis.github.io/grist-management/v2/>
 
 ## À quoi ça sert
 
@@ -52,7 +52,7 @@ Le widget n'affiche les formulaires de publication qu'aux managers concernés (u
 ## Le brancher en 3 minutes
 
 1. **Ouvrir le document Grist de l'équipe**, de préférence celui qui contient déjà les tables de grist-reunion, grist-projet ou un tableau de bord grist-graphique. Un document vide convient aussi.
-2. **Ajouter le widget** : *Ajouter › Ajouter une page › Personnalisé*, sur n'importe quelle table. Choisissez *URL personnalisée*, saisissez `https://lab17bis.github.io/grist-management/v1/` et donnez l'**accès complet au document**.
+2. **Ajouter le widget** : *Ajouter › Ajouter une page › Personnalisé*, sur n'importe quelle table. Choisissez *URL personnalisée*, saisissez `https://lab17bis.github.io/grist-management/v2/` et donnez l'**accès complet au document**.
 3. **Installer** : choisissez le niveau de cette vue (Équipe ou Pilotage), puis *Créer les tables* (`Meteo`, `Signalements`, `Priorites`, `Tensions_charge`), ou *avec un exemple fictif* pour essayer. Pour un nouvel espace, la météo est masquée et la charge vécue désactivée ; elles s'activent dans les réglages. Les tables existantes ne sont pas modifiées. À faire par un propriétaire du document.
 4. **Pour l'autre niveau** : ajoutez une seconde vue Personnalisée avec la même adresse et choisissez son niveau dans *Réglages › Général › Cette vue Grist*, puis cliquez sur *Enregistrer* en haut à droite de la vue Grist.
 
@@ -77,6 +77,12 @@ Les réglages sont enregistrés en JSON dans la **description de la colonne `Con
 
 **Document de démonstration.** Dans *Réglages › Général*, la case *Ce document sert de démonstration* sert aux documents montrés à d'autres : les lignes que vous ajoutez portent une identité fictive (`demonstration@exemple.fr`, « Démonstration ») au lieu de votre adresse et de votre nom, dans toutes les colonnes que Grist remplit avec la personne connectée. Un bandeau le rappelle. Décochée par défaut. Ne la cochez pas pour un usage réel. Fichier partagé `commun/demonstration.js`.
 
+## Point d'équipe guidé
+
+Le bouton *Point d'équipe* (ou *Point de pilotage*) déroule le point : priorités, signalements, actions, tour de table. L'écran montre la zone de l'étape et le temps qui reste ; passé le temps, le bandeau le dit sans interrompre. *Noter une action* l'enregistre dans `Actions_reunion`, si la table existe. À la fin, le widget donne la durée du point et le nombre d'actions notées.
+
+Les étapes (titre, zone, minutes) se règlent dans *Réglages › Point guidé*, séparément pour chaque niveau. Elles sont gardées avec les réglages : aucune table n'est ajoutée. Le bouton n'apparaît pas sur la page publique.
+
 ## Modèle de données
 
 | Table | Colonnes |
@@ -97,11 +103,12 @@ Les valeurs de `Statut`, `Gravite`, `Nature`, `Type`, `Tension` et `Niveau` sont
 ## Le reprendre et l'adapter
 
 - **L'utiliser tel quel** : ajoutez le widget dans Grist.
-- **L'héberger chez vous** : le widget charge les modules de grist-graphique depuis le dossier voisin (`../grist-graphique/` pour la version en cours, `../../grist-graphique/v1/` pour la version stable). Hébergez les deux dépôts côte à côte, comme sur `lab17bis.github.io`, ou changez ces adresses dans `index.html`.
+- **L'héberger chez vous** : le widget charge les modules de grist-graphique depuis le dossier voisin (`../grist-graphique/` pour la version en cours, `../../grist-graphique/v2/` pour la version stable). Hébergez les deux dépôts côte à côte, comme sur `lab17bis.github.io`, ou changez ces adresses dans `index.html`.
 
 | Dossier ou fichier | Rôle |
 | --- | --- |
-| `v1/` | Version stable figée, servie à l'adresse `…/v1/`. Ne pas modifier à la main. |
+| `v2/` | Version stable figée, servie à l'adresse `…/v2/`. Ne pas modifier à la main. |
+| `v1/` | Version précédente, toujours servie pour les documents qui l'utilisent. Ne pas modifier à la main. |
 | `outils/figer-version.sh` | Copie la version en cours dans `vN/`. |
 | `index.html`, `js/app.js`, `css/app.css` | L'application : zones, écrans, mode affichage, installation, réglages |
 | `commun/` | En-tête et pied de page configurables, communs aux outils `grist-*` |
@@ -134,7 +141,11 @@ L'onglet *Statistiques* de l'éditeur compte les affichages des pages du documen
 
 ## Version stable et version en cours
 
-Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-management/v1/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v2/`) : les documents déjà en service restent sur `v1/` tant que vous ne changez pas l'adresse du widget.
+Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-management/v2/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v3/`) : les documents déjà en service gardent leur version tant que vous ne changez pas l'adresse du widget.
+
+### Passer de la version 1 à la version 2
+
+Dans le panneau de la vue Grist (*Widget personnalisé › URL*), remplacez `v1` par `v2` dans l'adresse. Les tables et les réglages sont les mêmes : rien n'est à recopier. La version 2 n'ajoute une table ou une colonne qu'à votre demande. Pour revenir en arrière, remettez `v1` : ce que la version 2 a ajouté est gardé, et ignoré. L'adresse `v1/` et les liens publics déjà diffusés restent en service ; les nouveautés vont dans `v2/`.
 
 L'adresse sans numéro (`https://lab17bis.github.io/grist-management/`) suit la version en cours de développement. Elle sert à essayer les nouveautés ; ne l'utilisez pas pour un document en service.
 

@@ -15,7 +15,7 @@ body { background: var(--background-alt-grey); color: var(--text-default-grey); 
 
 /* Barre des écrans */
 .mg-barre { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; margin-bottom: 1rem; border-bottom: 1px solid var(--border-default-grey); }
-.mg-ecrans.mg-ecrans { flex: 1 1 24rem; min-width: 0; margin: 0; }
+.mg-ecrans.mg-ecrans { flex: 1 1 34rem; min-width: 0; margin: 0; }
 .mg-ecrans.mg-ecrans::after { content: none; }
 .mg-barre > .fr-btn { margin: .5rem 0; }
 @media (max-width: 48em) {
@@ -40,10 +40,6 @@ body { background: var(--background-alt-grey); color: var(--text-default-grey); 
 .mg-statut-bord--orange { border-top: 4px solid var(--border-plain-warning); }
 
 /* Chiffres clés */
-.mg-chiffres { display: flex; flex-wrap: wrap; gap: 1rem; list-style: none; margin: 0; padding: 0; }
-.mg-chiffre { flex: 1 1 10rem; padding: .75rem 1rem; border-left: 6px solid var(--mg-fond, var(--border-default-grey)); background: var(--background-alt-grey); }
-.mg-chiffre__n { display: block; font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--text-title-grey); font-variant-numeric: tabular-nums; }
-.mg-chiffre__lib { font-size: .875rem; }
 
 /* Météo */
 .mg-meteo-defil { overflow-x: auto; max-width: 100%; position: relative; } /* position : le texte masqué (fr-sr-only) des cellules reste coupé par le cadre */
@@ -112,8 +108,7 @@ td.mg-meteo__auj { outline: 2px solid var(--border-plain-blue-france); outline-o
 .mg-affichage { font-size: 112.5%; cursor: none; }
 .mg-affichage #entete, .mg-affichage #pied, .mg-affichage .mg-masque-affichage, .mg-affichage .mg-saisie, .mg-affichage .tb-outils, .mg-affichage .tb-donnees, .mg-affichage .tb-filtres { display: none !important; }
 .mg-affichage #mg-app { padding-top: .5rem; }
-.mg-affichage .mg-chiffre__n { font-size: 2.75rem; }
-.mg-affichage .mg-meteo__case { height: 2.75rem; font-size: 1.25rem; }
+.mg-affichage .mg-affichage .mg-meteo__case { height: 2.75rem; font-size: 1.25rem; }
 .mg-affichage .mg-bouton-affichage { cursor: pointer; }
 .mg-affichage .mg-horloge { font-size: 1.25rem; color: var(--text-title-grey); }
 
@@ -170,3 +165,24 @@ td.mg-meteo__auj { outline: 2px solid var(--border-plain-blue-france); outline-o
 .mg-choix-ecran { max-width: 28rem; }
 /* Boutons d'une zone : même écart au-dessus et en dessous, alignés à gauche avec les champs. */
 .mg-reglage-zone > .mg-reglage-outils { margin: 0 0 1rem; }
+
+/* Point d'équipe guidé. */
+.mg-bouton-point { flex: none; }
+.mg-point { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; border: 1px solid var(--border-default-grey); border-left: 6px solid var(--border-plain-blue-france); padding: 1rem 1.5rem; margin-bottom: 1.5rem; }
+.mg-point--depasse { border-left-color: var(--border-plain-error); }
+.mg-point__temps { display: grid; text-align: center; margin: 0; min-width: 6rem; }
+.mg-point__chrono { font-size: 2.5rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text-title-blue-france); }
+.mg-point__etat { font-size: .75rem; line-height: 1.25rem; color: var(--text-mention-grey); }
+.mg-point--depasse .mg-point__chrono, .mg-point--depasse .mg-point__etat { color: var(--text-default-error); }
+.mg-point__etape { flex: 1 1 18rem; min-width: 0; }
+.mg-point__etape h1:focus { outline-offset: 2px; }
+.mg-point__pas { display: flex; gap: .375rem; }
+.mg-point__pas span { flex: 1 1 0; height: .375rem; background: var(--background-contrast-blue-france); }
+.mg-point__pas .est-passe { background: var(--background-action-high-blue-france); }
+.mg-point__gestes { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
+.mg-point__gestes .fr-btn { margin: 0; }
+.mg-point__libre { padding: 2rem 1.5rem; background: var(--background-alt-grey); }
+.mg-point__libre p:last-child { margin: 0; }
+.mg-affichage:has(.mg-point) { cursor: auto; }
+.mg-affichage .mg-point__chrono { font-size: 3.5rem; }
+@media print { .mg-point, .mg-bouton-point { display: none; } }

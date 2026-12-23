@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.locator('.mg-priorite', has_text='Priorité de test').get_by_role('button', name='Retirer').click()
     verifier('retirer une priorité', pg.locator('.mg-priorite', has_text='Priorité de test').count() == 0)
     verifier('signalement d\'une autre équipe absent', pg.get_by_text('Priorité entre la campagne').count() == 0)
-    verifier('chiffres clés', pg.locator('.mg-chiffre').count() >= 4)
+    verifier('chiffres clés', pg.locator('.lab-chiffre').count() >= 4)
     verifier('météo : 5 rubriques', pg.locator('.mg-meteo tbody tr').count() == 5)
     verifier('météo : cases critiques', pg.locator('.mg-meteo__case.mg-statut--rouge').count() >= 1)
     verifier('signalements ouverts : 3', pg.locator('.mg-signalement').count() == 3)

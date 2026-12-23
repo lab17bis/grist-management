@@ -56,6 +56,13 @@
     ['reunion', 'Prochaine réunion'], ['projets', 'Projets par phase'],
     ['tableau', 'Tableau de bord grist-graphique'], ['texte', 'Message libre']
   ];
+  // Point d'équipe guidé : une étape montre une zone, avec un temps. Réglable (rituel, rituelPilotage) ; les étapes par défaut suivent les tables présentes.
+  var ETAPES_POINT = {
+    equipe: [{ titre: 'Priorités : sur quoi porte la journée ?', zone: 'priorites', minutes: 2 }, { titre: 'Signalements : que peut-on débloquer aujourd\'hui ?', zone: 'signalements', minutes: 5 },
+      { titre: 'Actions : où en est-on ?', zone: 'actions', minutes: 3 }, { titre: 'Tour de table', zone: '', minutes: 5 }],
+    pilotage: [{ titre: 'Escalades et arbitrages : que décide-t-on ?', zone: 'escalades', minutes: 10 }, { titre: 'Charge des équipes : qui a besoin d\'appui ?', zone: 'tensions', minutes: 5 },
+      { titre: 'Actions : où en est-on ?', zone: 'actions', minutes: 5 }, { titre: 'Tour de table', zone: '', minutes: 5 }]
+  };
   var LARGEURS = [[4, 'Un tiers'], [6, 'Moitié'], [8, 'Deux tiers'], [12, 'Pleine largeur']];
 
   var PUBLIC = !!(window.GristPublic && window.GristPublic.actif);
@@ -191,9 +198,19 @@
     return e.map(function (x) { return Object.assign({}, x, { zones: (x.zones || []).filter(function (z) { return ZONES_PRIVEES.indexOf(z.type) < 0; }) }); })
       .filter(function (x) { return x.zones.length; });
   }
+  function clePoint() { return pilotage() ? 'rituelPilotage' : 'rituel'; }
+  function etapesAuto() {
+    var s = sources(), ok = { priorites: s.priorites, signalements: s.signalements, escalades: s.signalements, tensions: s.tensions, actions: s.actionsReunion || s.actionsProjet };
+    return ETAPES_POINT[pilotage() ? 'pilotage' : 'equipe'].filter(function (e) { return !e.zone || ok[e.zone]; });
+  }
+  function etapesPoint(c) { var e = (c || C)[clePoint()]; return Array.isArray(e) && e.length ? e : etapesAuto(); }
+  function nomPoint() { return pilotage() ? 'Point de pilotage' : 'Point d\'équipe'; }
   function versReglages(b) {
     var r = JSON.parse(JSON.stringify(b)), auto = r._ecransAuto;
     delete r._ecransAuto;
+    // Étapes du point laissées telles quelles : elles suivent aussi le document.
+    var autoPoint = r._pointAuto; delete r._pointAuto;
+    if (autoPoint && JSON.stringify(r[clePoint()]) === autoPoint) delete r[clePoint()];
     // Écrans automatiques non retouchés : rien n'est figé, la composition suit le document (charge activée, nouvelles tables…).
     if (auto && JSON.stringify(r.ecrans) === auto) delete r.ecrans;
     if (pilotage()) {
@@ -479,9 +496,7 @@
       if (p) { var j = joursEntre(auj, p.Date); ch.push({ n: j === 0 ? 'Auj.' : j === 1 ? 'Demain' : 'J-' + j, lib: 'prochaine réunion', statut: '' }); }
     }
     if (!ch.length) return '<p class="mg-vide">Aucune source de données. Installez la météo et les signalements, ou ajoutez les outils grist-reunion et grist-projet à ce document.</p>';
-    return '<ul class="mg-chiffres">' + ch.map(function (c) {
-      return '<li class="mg-chiffre' + (c.statut ? ' mg-statut--' + c.statut : '') + '"><span class="mg-chiffre__n">' + esc(c.n) + '</span><span class="mg-chiffre__lib">' + esc(c.lib) + '</span></li>';
-    }).join('') + '</ul>';
+    return window.NavLab.chiffres(ch.map(function (c) { return { n: c.n, lib: c.lib, etat: c.statut }; }));
   }
 
   function zoneMeteo() {
@@ -541,9 +556,8 @@
     function nombre(f, v, quoi) { return v ? '<button type="button" class="mg-nombre" data-filtre-sig="' + f + '"' + (etat.filtreSig === f ? ' aria-current="true"' : '') + '>' + v + '<span class="fr-sr-only"> ' + esc(quoi) + ', voir la liste</span></button>' : '0'; }
     var att = escalades().length, hors = filtrerSignalements('delai').length;
     var recents = tous.filter(function (s) { return s.Statut === 'Résolu' && s.Resolu_le && s.Resolu_le > Date.now() / 1000 - 30 * 86400; }), dm = delaiMoyen(recents);
-    return '<ul class="mg-chiffres fr-mb-2w"><li class="mg-chiffre"><span class="mg-chiffre__n">' + att + '</span><span class="mg-chiffre__lib">à traiter</span></li>' +
-      '<li class="mg-chiffre' + (hors ? ' mg-statut--rouge' : '') + '"><span class="mg-chiffre__n">' + nombre('delai', hors, 'hors délai') + '</span><span class="mg-chiffre__lib">hors délai, toutes équipes</span></li>' +
-      '<li class="mg-chiffre"><span class="mg-chiffre__n">' + (dm === null ? '–' : dm + ' j') + '</span><span class="mg-chiffre__lib">pour résoudre, sur 30 jours</span></li></ul>' +
+    return window.NavLab.chiffres([{ n: att, lib: 'à traiter' }, { html: nombre('delai', hors, 'hors délai'), lib: 'hors délai, toutes équipes', etat: hors ? 'rouge' : '' },
+      { n: dm === null ? '–' : dm + ' j', lib: 'pour résoudre, sur 30 jours' }]) +
       '<div class="fr-table fr-table--sm mg-bilan"><div class="fr-table__wrapper"><div class="fr-table__container"><div class="fr-table__content"><table><caption>Signalements par mois</caption><thead><tr><th scope="col">Mois</th><th scope="col">Ouverts</th><th scope="col">Résolus</th><th scope="col">Délai moyen</th></tr></thead><tbody>' +
       mois.map(function (m) {
         var o = filtrerSignalements('ouverts:' + m), re = filtrerSignalements('resolus:' + m);
@@ -755,7 +769,7 @@
       var t = etat.tableaux.filter(function (x) { return x.cle === cle; })[0];
       if (!t) { zone.innerHTML = '<p class="mg-vide">Tableau de bord introuvable. Choisissez-en un dans les réglages.</p>'; return; }
       if (!window.Tableau || !window.Donnees) { zone.innerHTML = '<p class="mg-vide">Les modules de grist-graphique n\'ont pas pu être chargés.</p>'; return; }
-      var source = DEMO ? window.Donnees.sourceDemo('../../grist-graphique/v1/exemples/demo.json') : window.Donnees.sourceWidget();
+      var source = DEMO ? window.Donnees.sourceDemo('../../grist-graphique/v2/exemples/demo.json') : window.Donnees.sourceWidget();
       var conf = DEMO ? source.config().then(function (c) { return c.config; }) : Promise.resolve().then(function () {
         var col = colonnesDe(t.hote).filter(function (c) { return c.colId === 'Config_graphique'; })[0];
         return JSON.parse(col.description);
@@ -799,6 +813,54 @@
     return etat.alerte ? '<div class="fr-alert fr-alert--sm fr-alert--' + etat.alerte.type + ' mg-alerte" role="' + (etat.alerte.type === 'error' ? 'alert' : 'status') + '"><p>' + esc(etat.alerte.texte) + '</p></div>' : '';
   }
 
+  // --- Point d'équipe guidé : un bandeau déroule les étapes, l'écran montre la zone de l'étape en cours. Rien n'est enregistré, sauf les actions notées.
+  function chrono(sec) { var a = Math.abs(sec); return (sec < 0 ? '+' : '') + Math.floor(a / 60) + ':' + String(a % 60).padStart(2, '0'); }
+  function resteEtape() { var e = etapesPoint()[etat.point.i]; return Math.max(1, num(e.minutes) || 1) * 60 - Math.floor((Date.now() - etat.point.debutEtape) / 1000); }
+  function bandeauPoint() {
+    var l = etapesPoint(), p = etat.point; if (p.i >= l.length) p.i = l.length - 1;
+    var e = l[p.i], r = resteEtape(), noter = !PUBLIC && (DEMO || aTable('Actions_reunion'));
+    return '<section class="mg-point' + (r < 0 ? ' mg-point--depasse' : '') + '" aria-label="' + esc(nomPoint()) + '"><p class="mg-point__temps" role="timer" aria-live="off"><span class="mg-point__chrono">' + chrono(r) + '</span><span class="mg-point__etat">' + (r < 0 ? 'dépassé' : 'restant') + '</span></p>' +
+      '<div class="mg-point__etape"><p class="mg-gris fr-text--sm fr-mb-0">' + esc(nomPoint()) + ' · étape ' + (p.i + 1) + ' sur ' + l.length + '</p><h1 class="fr-h5 fr-mb-1v" id="mg-point-titre" tabindex="-1">' + esc(e.titre || 'Étape ' + (p.i + 1)) + '</h1>' +
+      '<div class="mg-point__pas" aria-hidden="true">' + l.map(function (_, i) { return '<span' + (i <= p.i ? ' class="est-passe"' : '') + '></span>'; }).join('') + '</div></div>' +
+      '<div class="mg-point__gestes"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-point="quitter">Quitter</button>' +
+      (p.i ? '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-point="precedente">Étape précédente</button>' : '') + (noter ? '<button type="button" class="fr-btn fr-btn--secondary" data-point="noter">Noter une action</button>' : '') +
+      '<button type="button" class="fr-btn" data-point="suivante">' + (p.i < l.length - 1 ? 'Étape suivante' : 'Terminer le point') + '</button></div></section>';
+  }
+  function zonePoint() {
+    var e = etapesPoint()[etat.point.i];
+    if (e.zone) return '<div class="mg-grille">' + rendreZone({ type: e.zone, largeur: 12 }) + '</div>';
+    return '<div class="mg-point__libre"><p class="fr-text--lead">Chaque personne prend la parole, l\'une après l\'autre.</p><p>Ce qui avance, ce qui bloque, ce dont elle a besoin. Une suite à donner ? Notez-la en action.</p></div>';
+  }
+  function allerEtape(i) {
+    var l = etapesPoint();
+    if (i >= l.length) { var m = Math.max(1, Math.round((Date.now() - etat.point.debut) / 60000)), n = etat.point.notees; etat.point = null; etat.alerte = { type: 'success', texte: nomPoint() + ' terminé en ' + m + ' min' + (n ? ', ' + n + (n > 1 ? ' actions notées' : ' action notée') : '') + '.' }; rendre(); window.scrollTo(0, 0); return; }
+    etat.point.i = Math.max(0, i); etat.point.debutEtape = Date.now(); etat.alerte = null; rendre();
+    var t = document.getElementById('mg-point-titre'); if (t) t.focus();
+  }
+  function lancerPoint() { etat.point = { i: 0, debut: Date.now(), debutEtape: Date.now(), notees: 0 }; allerEtape(0); }
+  function noterActionPoint() {
+    window.ErgoLab.modale({ titre: 'Noter une action', valider: 'Noter l\'action',
+      corps: '<div class="fr-input-group"><label class="fr-label" for="np-int">Action décidée</label><input class="fr-input" id="np-int" name="intitule" required></div>' +
+        '<div class="fr-input-group"><label class="fr-label" for="np-resp">Responsable</label><input class="fr-input" id="np-resp" name="responsable"></div>' +
+        '<div class="fr-input-group"><label class="fr-label" for="np-ech">Échéance (facultatif)</label><input class="fr-input" type="date" id="np-ech" name="echeance"></div>',
+      surValider: function (f) {
+        var it = f.elements.intitule.value.trim();
+        if (!it) { window.ErgoLab.erreurs([[f.elements.intitule, 'Écrivez l\'action décidée.']]); return false; }
+        noterAction(it, f.elements.responsable.value.trim(), saisieVersDate(f.elements.echeance.value)).then(function () { if (etat.point && etat.alerte && etat.alerte.type === 'success') etat.point.notees++; });
+      } });
+  }
+  function noterAction(intitule, responsable, echeance) {
+    var etats = choixDe('Actions_reunion', 'Etat'), ac = { Intitule: intitule, Responsable: responsable, Echeance: echeance };
+    if (etats.length || DEMO) ac.Etat = etats[0] || 'À faire';
+    if (vue.equipe && (aColonne('Actions_reunion', 'Equipe') || DEMO)) ac.Equipe = vue.equipe;
+    return executer([['AddRecord', 'Actions_reunion', null, ac]], 'Action notée.');
+  }
+  setInterval(function () {
+    var z = etat.point && app.querySelector('.mg-point'); if (!z) return;
+    var r = resteEtape(); z.querySelector('.mg-point__chrono').textContent = chrono(r);
+    z.querySelector('.mg-point__etat').textContent = r < 0 ? 'dépassé' : 'restant'; z.classList.toggle('mg-point--depasse', r < 0);
+  }, 1000);
+
   function rendre() {
     monterCoque();
     if (!DEMO && (!aTable('Meteo') || !aTable('Signalements'))) { app.innerHTML = vueInstallation(); return; }
@@ -806,11 +868,13 @@
     if (etat.ecran >= ec.length) etat.ecran = 0;
     var e = ec[etat.ecran];
     var h = '<div class="mg-barre">' + window.NavLab.nav(ec.map(function (x, i) {
-      return { libelle: x.titre || 'Écran ' + (i + 1), attributs: 'data-ecran="' + i + '"', actif: i === etat.ecran };
+      return { libelle: x.titre || 'Écran ' + (i + 1), attributs: 'data-ecran="' + i + '"', actif: !etat.point && i === etat.ecran };
     }), { libelle: 'Écrans', classe: 'mg-ecrans' }) +
       '<p class="mg-niveau">' + (pilotage() ? badge('Pilotage', 'purple-glycine') : badge(vue.equipe ? 'Équipe ' + vue.equipe : 'Équipe', 'blue-ecume')) + '</p><p class="mg-horloge" aria-hidden="true"></p>' +
+      (!PUBLIC && !etat.point && C.pointGuide !== false && etapesPoint().length > 1 ? '<button type="button" class="fr-btn fr-btn--sm fr-btn--secondary fr-icon-play-circle-line fr-btn--icon-left mg-bouton-point" data-point="lancer">' + esc(nomPoint()) + '</button>' : '') +
       '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-fullscreen-line fr-btn--icon-left mg-bouton-affichage" data-action="affichage">' + (etat.affichage ? 'Quitter le mode affichage' : 'Mode affichage') + '</button></div>' +
-      '<h1 class="fr-sr-only">' + esc(e.titre || 'Écran ' + (etat.ecran + 1)) + '</h1>' + blocAlerte() + blocColonnesManquantes() + '<div class="mg-grille">' + (e.zones || []).map(rendreZone).join('') + '</div>';
+      (etat.point ? bandeauPoint() + blocAlerte() + zonePoint() :
+      '<h1 class="fr-sr-only">' + esc(e.titre || 'Écran ' + (etat.ecran + 1)) + '</h1>' + blocAlerte() + blocColonnesManquantes() + '<div class="mg-grille">' + (e.zones || []).map(rendreZone).join('') + '</div>');
     app.innerHTML = h;
     majHorloge();
     monterTableaux();
@@ -1176,6 +1240,8 @@
       brouillon.ecrans = JSON.parse(JSON.stringify(Array.isArray(e) && e.length ? e : ecransAuto()));
       if (!(Array.isArray(e) && e.length)) brouillon._ecransAuto = JSON.stringify(brouillon.ecrans);
       delete brouillon.ecransPilotage;
+      var pt = brouillon[clePoint()];
+      if (!(Array.isArray(pt) && pt.length)) { brouillon[clePoint()] = JSON.parse(JSON.stringify(etapesAuto())); brouillon._pointAuto = JSON.stringify(brouillon[clePoint()]); }
     }
   }
   function reglagesPropres() {
@@ -1185,7 +1251,7 @@
       (window.DemoLab ? window.DemoLab.section(b.demonstration) : '') + '</div>';
   }
   function reglagesNiveaux() { return '<div class="cl-panneau">' + reglagesDeuxNiveaux(brouillon) + '</div>'; }
-  var RENDUS_REGLAGES = { reglages: reglagesPropres, ecrans: reglagesEcrans, meteo: reglagesMeteo, niveaux: reglagesNiveaux };
+  var RENDUS_REGLAGES = { reglages: reglagesPropres, ecrans: reglagesEcrans, meteo: reglagesMeteo, point: reglagesPoint, niveaux: reglagesNiveaux };
   function rafraichirReglages() { if (configLab) Object.keys(RENDUS_REGLAGES).forEach(function (i) { configLab.rafraichir(i); }); }
   var ecranRegle = 0; // écran montré dans les réglages : un à la fois
   function reglagesEcrans() {
@@ -1213,6 +1279,21 @@
     h += '<ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm fr-mt-2w"><li><button type="button" class="fr-btn fr-btn--secondary" data-r-action="ajouter-ecran">Ajouter un écran</button></li>' +
       '<li><button type="button" class="fr-btn fr-btn--tertiary" data-r-action="auto">Revenir à la composition automatique</button></li></ul></section>';
     return h + '</div>';
+  }
+  function reglagesPoint() {
+    var b = brouillon, k = clePoint(), l = b[k] || [];
+    var zones = [['', 'Aucune (échange libre)']].concat(TYPES_ZONE.filter(function (z) { return ['tableau', 'texte'].indexOf(z[0]) < 0 && (pilotage() ? ['charge', 'tension'] : ['escalades', 'tensions']).indexOf(z[0]) < 0; }));
+    return '<div class="cl-panneau"><section><h2 class="fr-h5">' + esc(nomPoint()) + ' guidé</h2><p class="fr-text--sm">Un bandeau déroule le point : une étape, une zone à l\'écran, un temps. Le bouton est en haut des écrans. Les étapes du niveau ' + (pilotage() ? 'Équipe' : 'Pilotage') + ' se règlent depuis une vue de ce niveau.</p>' +
+      '<div class="fr-checkbox-group fr-checkbox-group--sm fr-mb-3w"><input type="checkbox" id="rg-point" data-r="pointGuide" data-r-type="case"' + (b.pointGuide !== false ? ' checked' : '') + '><label class="fr-label" for="rg-point">Proposer le point guidé</label></div>' +
+      '<ol class="mg-reglage-zones">' + l.map(function (e, i) {
+        var p = k + '.' + i;
+        return '<li class="mg-reglage-zone"><div class="mg-trois"><div class="fr-input-group"><label class="fr-label" for="' + p + '.titre">Titre de l\'étape ' + (i + 1) + '</label><input class="fr-input" id="' + p + '.titre" data-r="' + p + '.titre" value="' + esc(e.titre || '') + '"></div>' +
+          selectR(p + '.zone', 'Zone affichée', e.zone || '', zones) +
+          '<div class="fr-input-group"><label class="fr-label" for="' + p + '.minutes">Temps (minutes)</label><input class="fr-input" type="number" min="1" max="120" id="' + p + '.minutes" data-r="' + p + '.minutes" data-r-type="nombre" value="' + (num(e.minutes) || 1) + '"></div></div>' +
+          '<div class="mg-reglage-outils"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-r-action="monter" data-r-liste="' + k + '" data-r-index="' + i + '"' + (i ? '' : ' disabled') + '>Monter</button>' +
+          '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-r-action="supprimer" data-r-liste="' + k + '" data-r-index="' + i + '"' + (l.length > 1 ? '' : ' disabled') + '>Supprimer l\'étape</button></div></li>';
+      }).join('') + '</ol><ul class="fr-btns-group fr-btns-group--inline-sm fr-btns-group--sm fr-mt-2w"><li><button type="button" class="fr-btn fr-btn--secondary" data-r-action="ajouter-etape">Ajouter une étape</button></li>' +
+      '<li><button type="button" class="fr-btn fr-btn--tertiary" data-r-action="point-auto">Revenir aux étapes proposées</button></li></ul></section></div>';
   }
   function reglagesMeteo() {
     var b = brouillon;
@@ -1329,6 +1410,7 @@
       onglets: [{ id: 'reglages', libelle: 'Général', rendre: function (zone) { zone.innerHTML = reglagesPropres(); } },
         { id: 'ecrans', libelle: 'Écrans', rendre: function (zone) { zone.innerHTML = reglagesEcrans(); } },
         { id: 'meteo', libelle: 'Météo et signalements', rendre: function (zone) { zone.innerHTML = reglagesMeteo(); } },
+        { id: 'point', libelle: 'Point guidé', rendre: function (zone) { zone.innerHTML = reglagesPoint(); } },
         { id: 'niveaux', libelle: 'Deux niveaux', rendre: function (zone) { zone.innerHTML = reglagesNiveaux(); } },
         { id: 'donnees', libelle: 'Données', rendre: rendreDonnees }],
       // Aperçu réel : l'outil lui-même s'affiche sous l'en-tête, avec les réglages en cours (même non enregistrés).
@@ -1401,7 +1483,7 @@
     clearInterval(minuterieRotation); clearInterval(minuterieActualisation);
     if (actif) {
       try { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {}); } catch (e) { /* plein écran refusé */ }
-      minuterieRotation = setInterval(function () { etat.ecran = (etat.ecran + 1) % ecrans().length; rendre(); }, Math.max(10, num(C.rotation) || 30) * 1000);
+      minuterieRotation = setInterval(function () { if (etat.point) return; etat.ecran = (etat.ecran + 1) % ecrans().length; rendre(); }, Math.max(10, num(C.rotation) || 30) * 1000);
       minuterieActualisation = setInterval(function () { charger().then(rendre).catch(function () {}); }, 60000);
     } else {
       try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* rien */ }
@@ -1424,7 +1506,15 @@
     var el = e.target.closest('button');
     if (!el) return;
     var a = el.getAttribute('data-action');
-    if (el.hasAttribute('data-ecran')) { etat.ecran = num(el.getAttribute('data-ecran')); etat.alerte = null; rendre(); return; }
+    if (el.hasAttribute('data-point')) {
+      var gp = el.getAttribute('data-point');
+      if (gp === 'lancer') lancerPoint(); else if (!etat.point) return;
+      else if (gp === 'suivante') allerEtape(etat.point.i + 1); else if (gp === 'precedente') allerEtape(etat.point.i - 1);
+      else if (gp === 'noter') noterActionPoint();
+      else { etat.point = null; etat.alerte = null; rendre(); var bl = app.querySelector('[data-point=lancer]'); if (bl) bl.focus(); }
+      return;
+    }
+    if (el.hasAttribute('data-ecran')) { etat.point = null; etat.ecran = num(el.getAttribute('data-ecran')); etat.alerte = null; rendre(); return; }
     if (a === 'affichage') { basculerAffichage(!etat.affichage); return; }
     if (a === 'annuler-resolution') { etat.resolution = null; rendre(); return; }
     if (a === 'enregistrer-reglages') { enregistrerReglages(); return; }
@@ -1477,6 +1567,8 @@
       else if (ra === 'monter' && idx > 0) { var arr = chemin(brouillon, l); arr.splice(idx - 1, 0, arr.splice(idx, 1)[0]); if (l === 'ecrans') ecranRegle = idx - 1; }
       else if (ra === 'ajouter-zone') { brouillon.ecrans[idx].zones = brouillon.ecrans[idx].zones || []; brouillon.ecrans[idx].zones.push({ type: 'texte', largeur: 6 }); }
       else if (ra === 'ajouter-ecran') { brouillon.ecrans.push({ titre: 'Nouvel écran', zones: [] }); ecranRegle = brouillon.ecrans.length - 1; }
+      else if (ra === 'ajouter-etape') brouillon[clePoint()].push({ titre: '', zone: '', minutes: 5 });
+      else if (ra === 'point-auto') { brouillon[clePoint()] = JSON.parse(JSON.stringify(etapesAuto())); brouillon._pointAuto = JSON.stringify(brouillon[clePoint()]); }
       else if (ra === 'auto') { brouillon.ecrans = JSON.parse(JSON.stringify(ecransAuto())); brouillon._ecransAuto = JSON.stringify(brouillon.ecrans); }
       rendreReglagesEnGardant();
     }
@@ -1588,11 +1680,7 @@
     if (type === 'decision') {
       var it = document.getElementById('dc-int').value.trim();
       if (!it) return;
-      var etats = choixDe('Actions_reunion', 'Etat');
-      var ac = { Intitule: it, Responsable: document.getElementById('dc-resp').value.trim(), Echeance: saisieVersDate(document.getElementById('dc-ech').value) };
-      if (etats.length || DEMO) ac.Etat = etats[0] || 'À faire';
-      if (vue.equipe && (aColonne('Actions_reunion', 'Equipe') || DEMO)) ac.Equipe = vue.equipe;
-      executer([['AddRecord', 'Actions_reunion', null, ac]], 'Action notée.');
+      noterAction(it, document.getElementById('dc-resp').value.trim(), saisieVersDate(document.getElementById('dc-ech').value));
       return;
     }
     if (type === 'resoudre') {
