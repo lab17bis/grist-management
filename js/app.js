@@ -810,11 +810,20 @@
     }), { libelle: 'Écrans', classe: 'mg-ecrans' }) +
       '<p class="mg-niveau">' + (pilotage() ? badge('Pilotage', 'purple-glycine') : badge(vue.equipe ? 'Équipe ' + vue.equipe : 'Équipe', 'blue-ecume')) + '</p><p class="mg-horloge" aria-hidden="true"></p>' +
       '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary fr-icon-fullscreen-line fr-btn--icon-left mg-bouton-affichage" data-action="affichage">' + (etat.affichage ? 'Quitter le mode affichage' : 'Mode affichage') + '</button></div>' +
-      blocAlerte() + blocColonnesManquantes() + '<div class="mg-grille">' + (e.zones || []).map(rendreZone).join('') + '</div>';
+      '<h1 class="fr-sr-only">' + esc(e.titre || 'Écran ' + (etat.ecran + 1)) + '</h1>' + blocAlerte() + blocColonnesManquantes() + '<div class="mg-grille">' + (e.zones || []).map(rendreZone).join('') + '</div>';
     app.innerHTML = h;
     majHorloge();
     monterTableaux();
+    if (!etat.affichage) adresse.noter(); // pas en affichage mural : la rotation remplirait l'historique
   }
+
+  // Une adresse par écran : #/ecran/2 ; le premier écran n'en a pas.
+  function ecranDe(a) { var m = /^\/ecran\/(\d+)$/.exec(a); return m ? Math.max(0, +m[1] - 1) : 0; }
+  var adresse = window.ErgoLab.adresses({
+    lire: function () { return etat.ecran ? '/ecran/' + (etat.ecran + 1) : ''; },
+    ouvrir: function (a) { etat.ecran = ecranDe(a); etat.alerte = null; rendre(); }
+  });
+  etat.ecran = ecranDe(adresse.initiale);
 
   // ---------------------------------------------------------------------------
   // Installation
@@ -1597,14 +1606,8 @@
   // Thème et démarrage
   // ---------------------------------------------------------------------------
 
-  function appliquerTheme() {
-    var st = getComputedStyle(document.documentElement);
-    var m = (st.getPropertyValue('--grist-theme-page-bg') || '').trim().match(/^#([0-9a-f]{6})$/i), t = 'light';
-    if (m) { var n = parseInt(m[1], 16); t = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.5 ? 'dark' : 'light'; }
-    else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) t = 'dark';
-    document.documentElement.setAttribute('data-fr-theme', t);
-  }
-  new MutationObserver(appliquerTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['style'] });
+  // Commun à tous les widgets (commun/theme.js) ; le choix est dans le pied de page.
+  function appliquerTheme() { window.ThemeLab.appliquer(); }
   appliquerTheme();
 
   function erreur(err) {
