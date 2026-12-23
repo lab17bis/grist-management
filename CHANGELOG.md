@@ -7,6 +7,7 @@ Les adresses `/v1/` ne changent pas : chaque version ajoute ou corrige, sans ret
 - Météo : cinq jours affichés par défaut (dix auparavant ; un nombre déjà réglé est conservé), et le jour présent toujours visible.
 - Météo : les jours affichés se choisissent un par un dans les réglages (du lundi au vendredi par défaut). L'ancienne case « samedi et dimanche » est reprise.
 - Date de l'en-tête sans majuscules.
+- Réglages des écrans : un écran à la fois, choisi dans une liste ; boutons alignés sur le champ du titre.
 - Champs d'une même rangée alignés, quelle que soit la longueur des libellés et des aides.
 
 ## 2026-12-22 (corrections issues de l'audit)

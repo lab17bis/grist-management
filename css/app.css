@@ -145,3 +145,6 @@ td.mg-meteo__auj { outline: 2px solid var(--border-plain-blue-france); outline-o
 .mg-jours { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; border: 0; margin: 0 0 1.5rem; padding: 0; }
 .mg-jours.mg-jours .fr-checkbox-group { margin: 0; }
 .mg-jours legend { float: left; width: 100%; padding: 0; margin-bottom: .5rem; }
+.mg-choix-ecran { max-width: 28rem; }
+/* Boutons d'une zone : même écart au-dessus et en dessous, alignés à gauche avec les champs. */
+.mg-reglage-zone > .mg-reglage-outils { margin: 0 0 1rem; }

@@ -1128,11 +1128,16 @@
   function reglagesNiveaux() { return '<div class="cl-panneau">' + reglagesDeuxNiveaux(brouillon) + '</div>'; }
   var RENDUS_REGLAGES = { reglages: reglagesPropres, ecrans: reglagesEcrans, meteo: reglagesMeteo, niveaux: reglagesNiveaux };
   function rafraichirReglages() { if (configLab) Object.keys(RENDUS_REGLAGES).forEach(function (i) { configLab.rafraichir(i); }); }
+  var ecranRegle = 0; // écran montré dans les réglages : un à la fois
   function reglagesEcrans() {
     var b = brouillon;
     var h = '<div class="cl-panneau">' +
       '<section><h2 class="fr-h5">Écrans du niveau ' + (pilotage() ? 'Pilotage' : 'Équipe') + '</h2><p class="fr-text--sm">Chaque écran assemble des zones. En mode affichage, les écrans défilent tour à tour. Les écrans du niveau ' + (pilotage() ? 'Équipe' : 'Pilotage') + ' se règlent depuis une vue de ce niveau.</p>';
+    if (ecranRegle >= b.ecrans.length) ecranRegle = Math.max(0, b.ecrans.length - 1);
+    if (b.ecrans.length > 1) h += '<div class="fr-select-group mg-choix-ecran" data-cl-hors-reglages><label class="fr-label" for="re-choix">Écran à régler</label><select class="fr-select" id="re-choix">' +
+      b.ecrans.map(function (e, i) { var n = (e.zones || []).length; return '<option value="' + i + '"' + (i === ecranRegle ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(e.titre || 'Sans titre') + ' (' + n + (n > 1 ? ' zones' : ' zone') + ')</option>'; }).join('') + '</select></div>';
     b.ecrans.forEach(function (e, i) {
+      if (i !== ecranRegle) return;
       h += '<div class="mg-reglage-ecran"><div class="mg-deux"><div class="fr-input-group"><label class="fr-label" for="re-' + i + '">Titre de l\'écran ' + (i + 1) + '</label><input class="fr-input" id="re-' + i + '" data-r="ecrans.' + i + '.titre" value="' + esc(e.titre || '') + '"></div>' +
         '<div class="mg-reglage-outils"><button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-r-action="monter" data-r-liste="ecrans" data-r-index="' + i + '"' + (i ? '' : ' disabled') + '>Monter</button>' +
         '<button type="button" class="fr-btn fr-btn--sm fr-btn--tertiary" data-r-action="supprimer" data-r-liste="ecrans" data-r-index="' + i + '">Supprimer l\'écran</button></div></div><ol class="mg-reglage-zones">';
@@ -1397,9 +1402,9 @@
     if (ra && brouillon) {
       var idx = num(el.getAttribute('data-r-index')), l = el.getAttribute('data-r-liste');
       if (ra === 'supprimer') chemin(brouillon, l).splice(idx, 1);
-      else if (ra === 'monter' && idx > 0) { var arr = chemin(brouillon, l); arr.splice(idx - 1, 0, arr.splice(idx, 1)[0]); }
+      else if (ra === 'monter' && idx > 0) { var arr = chemin(brouillon, l); arr.splice(idx - 1, 0, arr.splice(idx, 1)[0]); if (l === 'ecrans') ecranRegle = idx - 1; }
       else if (ra === 'ajouter-zone') { brouillon.ecrans[idx].zones = brouillon.ecrans[idx].zones || []; brouillon.ecrans[idx].zones.push({ type: 'texte', largeur: 6 }); }
-      else if (ra === 'ajouter-ecran') brouillon.ecrans.push({ titre: 'Nouvel écran', zones: [] });
+      else if (ra === 'ajouter-ecran') { brouillon.ecrans.push({ titre: 'Nouvel écran', zones: [] }); ecranRegle = brouillon.ecrans.length - 1; }
       else if (ra === 'auto') { brouillon.ecrans = JSON.parse(JSON.stringify(ecransAuto())); brouillon._ecransAuto = JSON.stringify(brouillon.ecrans); }
       rendreReglagesEnGardant();
     }
@@ -1418,6 +1423,8 @@
   });
   ecoute.addEventListener('change', function (e) {
     var el = e.target;
+    // Choisir l'écran à régler ne modifie aucun réglage.
+    if (el.id === 're-choix') { ecranRegle = num(el.value); if (configLab) configLab.rafraichir('ecrans'); var rc = document.getElementById('re-choix'); if (rc) rc.focus(); return; }
     if (el.hasAttribute('data-sig')) { etat.brouillons.sig = etat.brouillons.sig || {}; etat.brouillons.sig[el.getAttribute('data-sig')] = el.value; }
     if (el.hasAttribute('data-prio')) { etat.brouillons.prio = etat.brouillons.prio || {}; etat.brouillons.prio[el.getAttribute('data-prio')] = el.value; }
     if (el.hasAttribute('data-action-table')) {
