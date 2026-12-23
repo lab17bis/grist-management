@@ -6,7 +6,7 @@ Cet outil **assemble** les autres outils de la famille au lieu de les refaire. I
 
 Tout se règle dans Grist, sans toucher au code. Le dépôt ne contient que le code : aucune donnée réelle.
 
-Démonstration avec des données fictives (rien n'est enregistré) : <https://lab17bis.github.io/grist-management/v2/>
+Démonstration avec des données fictives (rien n'est enregistré) : <https://lab17bis.github.io/grist-management/v1/>
 
 ## À quoi ça sert
 
@@ -52,7 +52,7 @@ Le widget n'affiche les formulaires de publication qu'aux managers concernés (u
 ## Le brancher en 3 minutes
 
 1. **Ouvrir le document Grist de l'équipe**, de préférence celui qui contient déjà les tables de grist-reunion, grist-projet ou un tableau de bord grist-graphique. Un document vide convient aussi.
-2. **Ajouter le widget** : *Ajouter › Ajouter une page › Personnalisé*, sur n'importe quelle table. Choisissez *URL personnalisée*, saisissez `https://lab17bis.github.io/grist-management/v2/` et donnez l'**accès complet au document**.
+2. **Ajouter le widget** : *Ajouter › Ajouter une page › Personnalisé*, sur n'importe quelle table. Choisissez *URL personnalisée*, saisissez `https://lab17bis.github.io/grist-management/v1/` et donnez l'**accès complet au document**.
 3. **Installer** : choisissez le niveau de cette vue (Équipe ou Pilotage), puis *Créer les tables* (`Meteo`, `Signalements`, `Priorites`, `Tensions_charge`), ou *avec un exemple fictif* pour essayer. Pour un nouvel espace, la météo est masquée et la charge vécue désactivée ; elles s'activent dans les réglages. Les tables existantes ne sont pas modifiées. À faire par un propriétaire du document.
 4. **Pour l'autre niveau** : ajoutez une seconde vue Personnalisée avec la même adresse et choisissez son niveau dans *Réglages › Général › Cette vue Grist*, puis cliquez sur *Enregistrer* en haut à droite de la vue Grist.
 
@@ -103,12 +103,11 @@ Les valeurs de `Statut`, `Gravite`, `Nature`, `Type`, `Tension` et `Niveau` sont
 ## Le reprendre et l'adapter
 
 - **L'utiliser tel quel** : ajoutez le widget dans Grist.
-- **L'héberger chez vous** : le widget charge les modules de grist-graphique depuis le dossier voisin (`../grist-graphique/` pour la version en cours, `../../grist-graphique/v2/` pour la version stable). Hébergez les deux dépôts côte à côte, comme sur `lab17bis.github.io`, ou changez ces adresses dans `index.html`.
+- **L'héberger chez vous** : le widget charge les modules de grist-graphique depuis le dossier voisin (`../grist-graphique/` pour la version en cours, `../../grist-graphique/v1/` pour la version stable). Hébergez les deux dépôts côte à côte, comme sur `lab17bis.github.io`, ou changez ces adresses dans `index.html`.
 
 | Dossier ou fichier | Rôle |
 | --- | --- |
-| `v2/` | Version stable figée, servie à l'adresse `…/v2/`. Ne pas modifier à la main. |
-| `v1/` | Version précédente, toujours servie pour les documents qui l'utilisent. Ne pas modifier à la main. |
+| `v1/` | Version stable figée, servie à l'adresse `…/v1/`. Ne pas modifier à la main. |
 | `outils/figer-version.sh` | Copie la version en cours dans `vN/`. |
 | `index.html`, `js/app.js`, `css/app.css` | L'application : zones, écrans, mode affichage, installation, réglages |
 | `commun/` | En-tête et pied de page configurables, communs aux outils `grist-*` |
@@ -141,11 +140,11 @@ L'onglet *Statistiques* de l'éditeur compte les affichages des pages du documen
 
 ## Version stable et version en cours
 
-Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-management/v2/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v3/`) : les documents déjà en service gardent leur version tant que vous ne changez pas l'adresse du widget.
+Dans Grist, utilisez l'adresse de la **version stable** : `https://lab17bis.github.io/grist-management/v1/`. Elle ne change que pour corriger un défaut, sans toucher aux tables ni aux réglages. Une évolution qui les modifie paraît sous une nouvelle adresse (`v2/`) : les documents déjà en service restent sur `v1/` tant que vous ne changez pas l'adresse du widget.
 
-### Passer de la version 1 à la version 2
+### Annoncer une nouvelle version
 
-Dans le panneau de la vue Grist (*Widget personnalisé › URL*), remplacez `v1` par `v2` dans l'adresse. Les tables et les réglages sont les mêmes : rien n'est à recopier. La version 2 n'ajoute une table ou une colonne qu'à votre demande. Pour revenir en arrière, remettez `v1` : ce que la version 2 a ajouté est gardé, et ignoré. L'adresse `v1/` et les liens publics déjà diffusés restent en service ; les nouveautés vont dans `v2/`.
+Le fichier `versions.json`, à la racine du dépôt, permet d'annoncer une future version (`v2/`) aux documents en service. Tant que `proposer` vaut `false`, rien ne s'affiche. Une fois à `true`, les propriétaires d'un document voient un bandeau dans l'éditeur du widget : ils lisent les nouveautés, puis changent de version d'un clic, pour ce widget ou pour tous ceux du document. Seule l'adresse du widget change dans les vues ; les données, les tables, les réglages et les règles d'accès restent en place, et le retour en arrière est possible. Le format du fichier est décrit au début de `commun/migration.js`.
 
 L'adresse sans numéro (`https://lab17bis.github.io/grist-management/`) suit la version en cours de développement. Elle sert à essayer les nouveautés ; ne l'utilisez pas pour un document en service.
 
