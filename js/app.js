@@ -707,7 +707,7 @@
       return '<section class="mg-actions__col' + (g[1] ? ' mg-statut-bord--' + g[1] : '') + '"><h3 class="fr-h6">' + g[0] + ' <span class="mg-compte">(' + g[2].length + ')</span></h3>' +
         (g[2].length ? '<ul class="mg-actions__liste">' + g[2].slice(0, 8).map(function (a) {
           return '<li><p class="mg-action__titre">' + esc(a.intitule) + '</p><p class="mg-action__meta">' + (a.responsable ? esc(a.responsable) + ' · ' : '') + (a.echeance ? esc(dateTexte(a.echeance)) : 'sans échéance') + ' · ' + badge(a.source) + ' ' + esc(a.origine) + '</p>' +
-            (a.etats.length ? '<div class="mg-saisie"><label class="fr-sr-only" for="ac-' + a.table + a.id + '">État</label><select class="fr-select fr-select--sm mg-select-etat" id="ac-' + a.table + a.id + '" data-action-table="' + a.table + '" data-action-id="' + a.id + '">' +
+            (a.etats.length ? '<div class="mg-saisie"><label class="fr-sr-only" for="ac-' + a.table + a.id + '">État</label><select class="fr-select mg-select-etat" id="ac-' + a.table + a.id + '" data-action-table="' + a.table + '" data-action-id="' + a.id + '">' +
               a.etats.map(function (e) { return '<option' + (e === a.etat ? ' selected' : '') + '>' + esc(e) + '</option>'; }).join('') + '</select></div>' : '') + '</li>';
         }).join('') + '</ul>' + (g[2].length > 8 ? '<p class="fr-text--sm">Et ' + (g[2].length - 8) + ' autre(s).</p>' : '') : '<p class="mg-vide">Aucune.</p>') + '</section>';
     }).join('') + '</div>' + decision;
@@ -944,6 +944,8 @@
   // La colonne des réglages n'en fait pas partie : elle est créée au premier enregistrement.
   function colonnesManquantes() {
     if (DEMO || PUBLIC || !meta.tables.length) return [];
+    // Colonnes que la personne n'a pas le droit de lire : Grist en masque le nom, on ne peut pas dire ce qui manque.
+    if ((meta.colonnes || []).some(function (c) { return !c.colId; })) return [];
     var sch = schemaMg(), r = [];
     Object.keys(sch).forEach(function (t) {
       if (!aTable(t)) return;
